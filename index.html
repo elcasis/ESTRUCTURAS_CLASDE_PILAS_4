@@ -1,0 +1,3401 @@
+```html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0f172a">
+  <title>Pila_1_1: Puzzle &amp; Token Master</title>
+  <style>
+    /* =========================================================================
+       VARIABLES DE DISEÑO Y ESCALA DE FUENTE PERSISTENTE (IDE OSCURA)
+       ========================================================================= */
+    :root {
+      --bg-app: #0f172a;
+      --bg-surface: #1e293b;
+      --bg-elevated: #273549;
+      --bg-editor: #0b1120;
+      --bg-gutter: #0f172a;
+      --border: #334155;
+      --border-soft: rgba(148, 163, 184, 0.18);
+
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+
+      --accent-cyan: #38bdf8;
+      --accent-indigo: #818cf8;
+      --accent-emerald: #22c55e;
+      --accent-amber: #f59e0b;
+      --accent-rose: #f43f5e;
+      --accent-purple: #c084fc;
+
+      /* Colores de resaltado de sintaxis Java */
+      --syn-kw: #c084fc;
+      --syn-type: #38bdf8;
+      --syn-str: #4ade80;
+      --syn-num: #fb923c;
+      --syn-method: #facc15;
+      --syn-op: #94a3b8;
+      --syn-comment: #64748b;
+
+      /* Tamaño dinámico controlado por A- / A / A+ / A++ */
+      --code-size: 13.5px;
+      --token-size: 13.5px;
+      --line-height: 1.55;
+
+      /* Fuentes nativas iOS / sistema sin dependencias externas */
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    /* Niveles de tamaño de fuente persistentes */
+    html[data-font="0"] { --code-size: 11.5px; --token-size: 12px; }
+    html[data-font="1"] { --code-size: 13.5px; --token-size: 13.5px; }
+    html[data-font="2"] { --code-size: 15.5px; --token-size: 15.5px; }
+    html[data-font="3"] { --code-size: 18px;   --token-size: 17.5px; }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      touch-action: manipulation;
+    }
+
+    button {
+      font-family: inherit;
+      border: none;
+      background: none;
+      color: inherit;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* =========================================================================
+       CONTENEDOR PRINCIPAL MOBILE-FIRST (100dvh, CERO SCROLL HORIZONTAL)
+       ========================================================================= */
+    .app-shell {
+      width: 100%;
+      max-width: 560px;
+      height: 100vh;
+      height: 100dvh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg-app);
+      position: relative;
+      padding-left: var(--safe-left);
+      padding-right: var(--safe-right);
+    }
+
+    /* =========================================================================
+       PANTALLA DE INICIO
+       ========================================================================= */
+    .start-screen {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: calc(16px + var(--safe-top)) 16px calc(20px + var(--safe-bottom));
+      gap: 14px;
+    }
+
+    .start-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--accent-cyan);
+      font-weight: 700;
+    }
+
+    .hero-card {
+      background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-card::after {
+      content: "";
+      position: absolute;
+      top: -40px;
+      right: -40px;
+      width: 130px;
+      height: 130px;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.22), transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-title {
+      margin: 0 0 6px;
+      font-size: 24px;
+      line-height: 1.2;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .hero-title span {
+      color: var(--accent-cyan);
+      font-family: var(--font-mono);
+    }
+
+    .hero-sub {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+
+    .hero-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 12px;
+    }
+
+    .mini-badge {
+      font-size: 11.5px;
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      font-weight: 600;
+    }
+
+    .section-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin: 2px 2px 0;
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .mode-card {
+      text-align: left;
+      padding: 13px 12px;
+      border-radius: 16px;
+      background: var(--bg-surface);
+      border: 2px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .mode-card.active-puzzle {
+      border-color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.1);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+    }
+
+    .mode-card.active-hard {
+      border-color: var(--accent-amber);
+      background: rgba(245, 158, 11, 0.1);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16);
+    }
+
+    .mode-icon {
+      font-size: 22px;
+      line-height: 1;
+    }
+
+    .mode-name {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .mode-desc {
+      font-size: 12px;
+      line-height: 1.35;
+      color: var(--text-muted);
+    }
+
+    .phase-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .phase-option {
+      width: 100%;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 12px;
+      border-radius: 12px;
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border);
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .phase-option.selected {
+      border-color: var(--accent-indigo);
+      background: rgba(129, 140, 248, 0.14);
+    }
+
+    .phase-opt-left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .phase-opt-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .phase-opt-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .phase-tag {
+      flex-shrink: 0;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.7);
+      color: var(--accent-cyan);
+      border: 1px solid var(--border);
+    }
+
+    .btn-primary-big {
+      width: 100%;
+      min-height: 52px;
+      border-radius: 15px;
+      background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+      color: #052e16;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 8px 22px rgba(34, 197, 94, 0.3);
+      margin-top: 2px;
+    }
+
+    .btn-secondary-outline {
+      width: 100%;
+      min-height: 44px;
+      border-radius: 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      font-size: 13.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .best-score-bar {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* =========================================================================
+       CONTROLES DE TAMAÑO DE FUENTE (A- / A / A+ / A++)
+       ========================================================================= */
+    .font-controls {
+      display: inline-flex;
+      align-items: center;
+      background: var(--bg-editor);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .font-btn {
+      min-width: 28px;
+      height: 28px;
+      padding: 0 5px;
+      border-radius: 7px;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .font-btn.active {
+      background: var(--accent-cyan);
+      color: #082f49;
+    }
+
+    /* =========================================================================
+       PANTALLA DE JUEGO: CABECERA + HUD
+       ========================================================================= */
+    .game-screen {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .game-header {
+      flex-shrink: 0;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      padding: calc(8px + var(--safe-top)) 10px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .header-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .header-left-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--bg-editor);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+
+    .mode-switch-pill {
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      border: 1.5px solid var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent-cyan);
+      white-space: nowrap;
+    }
+
+    .mode-switch-pill.hard {
+      border-color: var(--accent-amber);
+      background: rgba(245, 158, 11, 0.14);
+      color: #fbbf24;
+    }
+
+    .header-row-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .hearts-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      font-size: 14px;
+      letter-spacing: -1px;
+    }
+
+    .hearts-box.shake {
+      animation: shakeX 0.35s ease;
+    }
+
+    .hud-stats {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud-chip {
+      padding: 2px 7px;
+      border-radius: 7px;
+      background: var(--bg-editor);
+      border: 1px solid var(--border-soft);
+      font-size: 12px;
+      color: var(--text-main);
+    }
+
+    .hud-chip.streak { color: #fb923c; }
+    .hud-chip.score  { color: #facc15; }
+
+    .progress-track {
+      width: 100%;
+      height: 5px;
+      background: var(--bg-editor);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 4%;
+      background: linear-gradient(90deg, var(--accent-cyan), var(--accent-emerald));
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    /* =========================================================================
+       ÁREA CENTRAL SCROLLABLE: ENUNCIADO + EDITOR IDE + FEEDBACK
+       ========================================================================= */
+    .workspace {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 10px 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      min-height: 0;
+    }
+
+    .challenge-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .challenge-head-line {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .phase-badge {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(129, 140, 248, 0.16);
+      border: 1px solid rgba(129, 140, 248, 0.45);
+      color: #a5b4fc;
+      white-space: nowrap;
+    }
+
+    .challenge-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin: 0;
+    }
+
+    .challenge-desc {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: var(--text-muted);
+    }
+
+    /* Tarjeta de editor estilo VS Code / Eclipse */
+    .ide-card {
+      background: var(--bg-editor);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .ide-tabbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px;
+      background: #131c31;
+      border-bottom: 1px solid var(--border-soft);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .ide-dots {
+      display: inline-flex;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .ide-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .ide-dot.r { background: #ef4444; }
+    .ide-dot.y { background: #f59e0b; }
+    .ide-dot.g { background: #22c55e; }
+
+    .ide-filename {
+      color: var(--text-main);
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .code-body {
+      padding: 8px 6px 10px 0;
+      font-family: var(--font-mono);
+      font-size: var(--code-size);
+      line-height: var(--line-height);
+    }
+
+    .code-row {
+      display: flex;
+      align-items: flex-start;
+      min-height: 24px;
+      padding: 1px 6px 1px 0;
+    }
+
+    .line-num {
+      width: 30px;
+      flex-shrink: 0;
+      text-align: right;
+      padding-right: 8px;
+      color: var(--text-dim);
+      font-size: 11px;
+      line-height: 1.85;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .code-content {
+      flex: 1;
+      min-width: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+
+    /* Hueco interactivo en el editor */
+    .slot-box {
+      flex: 1;
+      min-width: 0;
+      min-height: 36px;
+      border-radius: 9px;
+      border: 1.5px dashed #475569;
+      background: rgba(30, 41, 59, 0.55);
+      padding: 5px 8px;
+      margin: 2px 0;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      cursor: pointer;
+      transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .slot-box.active {
+      border-style: solid;
+      border-color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.1);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.18);
+    }
+
+    .slot-box.active.hard-mode {
+      border-color: var(--accent-amber);
+      background: rgba(245, 158, 11, 0.1);
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.18);
+    }
+
+    .slot-box.filled {
+      border-style: solid;
+      border-color: #3b82f6;
+      background: rgba(30, 58, 138, 0.28);
+    }
+
+    .slot-box.error {
+      border-style: solid;
+      border-color: var(--accent-rose) !important;
+      background: rgba(244, 63, 94, 0.15) !important;
+      box-shadow: 0 0 0 2px rgba(244, 63, 94, 0.22) !important;
+      animation: shakeX 0.35s ease;
+    }
+
+    .slot-placeholder {
+      color: var(--text-dim);
+      font-size: 12px;
+      font-family: var(--font-sans);
+      font-style: italic;
+    }
+
+    .placed-line-text {
+      font-family: var(--font-mono);
+      font-size: var(--code-size);
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+
+    /* Etiqueta de token ya colocada dentro de un hueco (Modo Difícil) */
+    .placed-token {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: #1e293b;
+      border: 1px solid #475569;
+      font-family: var(--font-mono);
+      font-size: var(--token-size);
+      line-height: 1.25;
+      color: var(--text-main);
+    }
+
+    .placed-token.tok-mark-ok {
+      border-color: var(--accent-emerald);
+      background: rgba(34, 197, 94, 0.16);
+    }
+
+    .placed-token.tok-mark-err {
+      border-color: var(--accent-rose);
+      background: rgba(244, 63, 94, 0.25);
+      color: #fecdd3;
+    }
+
+    /* Clases de resaltado de sintaxis */
+    .tok-kw      { color: var(--syn-kw); font-weight: 600; }
+    .tok-type    { color: var(--syn-type); }
+    .tok-str     { color: var(--syn-str); }
+    .tok-num     { color: var(--syn-num); }
+    .tok-method  { color: var(--syn-method); }
+    .tok-op      { color: var(--syn-op); }
+    .tok-comment { color: var(--syn-comment); font-style: italic; }
+
+    /* Caja de feedback didáctico / pistas */
+    .feedback-box {
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      display: flex;
+      gap: 9px;
+      align-items: flex-start;
+      flex-shrink: 0;
+    }
+
+    .feedback-box.error {
+      background: rgba(244, 63, 94, 0.13);
+      border: 1px solid rgba(244, 63, 94, 0.45);
+      color: #fecdd3;
+    }
+
+    .feedback-box.hint {
+      background: rgba(245, 158, 11, 0.13);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+    }
+
+    .feedback-box.info {
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #bae6fd;
+    }
+
+    .feedback-box code {
+      font-family: var(--font-mono);
+      background: rgba(15, 23, 42, 0.65);
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-size: 0.94em;
+      color: #fff;
+    }
+
+    /* =========================================================================
+       BANCO INFERIOR (BLOQUES O TOKENS) + BOTONES DE ACCIÓN PARA EL PULGAR
+       ========================================================================= */
+    .bottom-drawer {
+      flex-shrink: 0;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      max-height: 45dvh;
+      padding-bottom: max(10px, var(--safe-bottom));
+    }
+
+    .hard-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 7px 10px 5px;
+      border-bottom: 1px solid var(--border-soft);
+      flex-wrap: wrap;
+    }
+
+    .slot-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .mini-tool-btn {
+      min-height: 34px;
+      padding: 0 10px;
+      border-radius: 9px;
+      background: var(--bg-editor);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-main);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .mini-tool-btn.warn {
+      color: #fda4af;
+      border-color: rgba(244, 63, 94, 0.35);
+    }
+
+    .slot-nav-label {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #fbbf24;
+      padding: 0 4px;
+      white-space: nowrap;
+    }
+
+    .bank-header {
+      padding: 6px 12px 2px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .bank-scroll {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 6px 10px 8px;
+      min-height: 76px;
+    }
+
+    /* Banco en Modo Puzle (bloques de líneas completas) */
+    .puzzle-bank {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .puzzle-block {
+      width: 100%;
+      min-height: 42px;
+      text-align: left;
+      padding: 9px 11px;
+      border-radius: 11px;
+      background: var(--bg-editor);
+      border: 1.5px solid #3b4c68;
+      font-family: var(--font-mono);
+      font-size: var(--token-size);
+      line-height: 1.35;
+      color: var(--text-main);
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      transition: opacity 0.15s ease, transform 0.1s ease, border-color 0.15s ease;
+    }
+
+    .puzzle-block:hover {
+      border-color: var(--accent-cyan);
+    }
+
+    .puzzle-block.used {
+      opacity: 0.26;
+      border-style: dashed;
+      pointer-events: none;
+    }
+
+    /* Banco en Modo Difícil (etiquetas individuales / tokens) */
+    .token-bank {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-content: flex-start;
+    }
+
+    .token-chip {
+      min-height: 40px;
+      min-width: 38px;
+      padding: 7px 11px;
+      border-radius: 10px;
+      background: var(--bg-editor);
+      border: 1.5px solid #475569;
+      font-family: var(--font-mono);
+      font-size: var(--token-size);
+      font-weight: 600;
+      color: var(--text-main);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.15s ease, border-color 0.15s ease;
+    }
+
+    .token-chip.used {
+      opacity: 0.22;
+      border-style: dashed;
+      pointer-events: none;
+    }
+
+    .token-chip.chip-kw   { color: var(--syn-kw); }
+    .token-chip.chip-type { color: var(--syn-type); }
+    .token-chip.chip-str  { color: var(--syn-str); }
+    .token-chip.chip-num  { color: var(--syn-num); }
+    .token-chip.chip-op   { color: #cbd5e1; border-color: #64748b; }
+
+    /* Barra inferior de acciones principales */
+    .action-bar {
+      display: grid;
+      grid-template-columns: 1fr 1.8fr;
+      gap: 8px;
+      padding: 6px 10px 0;
+    }
+
+    .btn-hint {
+      min-height: 48px;
+      border-radius: 13px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1.5px solid rgba(245, 158, 11, 0.5);
+      color: #fde68a;
+      font-size: 13.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .btn-hint:disabled {
+      opacity: 0.4;
+      pointer-events: none;
+    }
+
+    .btn-compile {
+      min-height: 48px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+      color: #052e16;
+      font-size: 14.5px;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      box-shadow: 0 5px 16px rgba(34, 197, 94, 0.28);
+    }
+
+    /* =========================================================================
+       MODALES (ÉXITO + SIMULACIÓN LIFO, GAME OVER, VICTORIA + MAIN.JAVA)
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.82);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+      padding: 12px 10px calc(12px + var(--safe-bottom));
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 540px;
+      max-height: 90dvh;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      animation: slideUp 0.24s ease-out;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .modal-title.ok   { color: #4ade80; }
+    .modal-title.fail { color: #fb7185; }
+    .modal-title.win  { color: #facc15; }
+
+    .points-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.16);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      color: #86efac;
+      font-size: 12.5px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .modal-subtitle {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    /* Escenario de simulación visual LIFO */
+    .sim-stage {
+      background: var(--bg-editor);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sim-stage-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--accent-cyan);
+    }
+
+    .sim-status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+    }
+
+    .sim-stat-chip {
+      padding: 3px 8px;
+      border-radius: 7px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+    }
+
+    .sim-stat-chip.highlight {
+      border-color: var(--accent-amber);
+      color: #fde68a;
+    }
+
+    .sim-stack-wrap {
+      min-height: 92px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px 4px;
+    }
+
+    .sim-empty {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--text-dim);
+      padding: 12px 16px;
+      border: 1.5px dashed var(--border);
+      border-radius: 10px;
+    }
+
+    .sim-node-row {
+      width: 100%;
+      max-width: 310px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      animation: nodePopIn 0.28s ease;
+    }
+
+    .sim-pointer-col {
+      width: 66px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 800;
+    }
+
+    .ptr-top {
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.14);
+      padding: 2px 5px;
+      border-radius: 5px;
+    }
+
+    .ptr-current {
+      color: #fbbf24;
+      background: rgba(245, 158, 11, 0.16);
+      padding: 2px 5px;
+      border-radius: 5px;
+    }
+
+    .sim-node-box {
+      flex: 1;
+      display: flex;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1.5px solid #475569;
+      background: #1e293b;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+    }
+
+    .sim-node-box.is-top {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.22);
+    }
+
+    .sim-node-box.is-match {
+      border-color: var(--accent-emerald);
+      background: rgba(34, 197, 94, 0.18);
+    }
+
+    .sim-node-word {
+      flex: 1;
+      padding: 7px 10px;
+      color: #4ade80;
+      font-weight: 700;
+    }
+
+    .sim-node-next {
+      padding: 7px 9px;
+      background: rgba(15, 23, 42, 0.7);
+      border-left: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 11px;
+    }
+
+    .sim-caption {
+      font-size: 12px;
+      color: #bae6fd;
+      text-align: center;
+      min-height: 18px;
+    }
+
+    .sim-console {
+      background: #020617;
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #e2e8f0;
+      min-height: 44px;
+    }
+
+    .sim-console-head {
+      font-size: 10.5px;
+      color: var(--text-dim);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .sim-console-line {
+      color: #86efac;
+      line-height: 1.45;
+    }
+
+    /* Pestañas y visor final de Main.java / Pila_1_1.java */
+    .code-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .code-tab-btn {
+      min-height: 38px;
+      border-radius: 10px;
+      background: var(--bg-editor);
+      border: 1.5px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .code-tab-btn.active {
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    .final-code-box {
+      background: var(--bg-editor);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      max-height: 38dvh;
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--text-main);
+      user-select: text;
+      -webkit-user-select: text;
+      white-space: pre;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .stat-card {
+      background: var(--bg-editor);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--accent-cyan);
+    }
+
+    .stat-lbl {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* =========================================================================
+       ANIMACIONES
+       ========================================================================= */
+    @keyframes shakeX {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-5px); }
+      40% { transform: translateX(5px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes nodePopIn {
+      from { opacity: 0; transform: translateY(-8px) scale(0.96); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- =======================================================================
+         PANTALLA DE INICIO (SELECTOR DE MODO, FASE Y TAMAÑO DE FUENTE)
+         ======================================================================= -->
+    <section id="startScreen" class="start-screen">
+      <div class="start-topbar">
+        <span class="brand-pill">☕ package Examen_2</span>
+        <div class="font-controls" data-font-controls aria-label="Tamaño de fuente">
+          <button type="button" class="font-btn" data-level="0">A-</button>
+          <button type="button" class="font-btn" data-level="1">A</button>
+          <button type="button" class="font-btn" data-level="2">A+</button>
+          <button type="button" class="font-btn" data-level="3">A++</button>
+        </div>
+      </div>
+
+      <div class="hero-card">
+        <h1 class="hero-title"><span>Pila_1_1</span>: Puzzle &amp; Token Master</h1>
+        <p class="hero-sub">
+          Domina paso a paso la pila dinámica <code>Pila_1_1.java</code> (nodos <code>Node</code>, <code>push</code>, <code>pop</code>, <code>countStartingWith</code>) y genera un <code>Main.java</code> completo listo para Eclipse.
+        </p>
+        <div class="hero-badges">
+          <span class="mini-badge">🎯 25 Retos únicos</span>
+          <span class="mini-badge">❤️ 5 Vidas</span>
+          <span class="mini-badge">📦 Animación LIFO</span>
+          <span class="mini-badge">📋 Bonus Main.java</span>
+        </div>
+      </div>
+
+      <div class="section-label">1. Elige modo de juego (cambiable en cualquier momento)</div>
+      <div class="mode-grid">
+        <button type="button" id="modeCardPuzzle" class="mode-card active-puzzle">
+          <span class="mode-icon">🧩</span>
+          <span class="mode-name">Modo Puzle</span>
+          <span class="mode-desc">Coloca bloques de líneas completas en los huecos del código. Ideal para aprender la estructura.</span>
+        </button>
+        <button type="button" id="modeCardHard" class="mode-card">
+          <span class="mode-icon">🔥</span>
+          <span class="mode-name">Modo Difícil</span>
+          <span class="mode-desc">Construye cada línea token a token (palabras clave, operadores y símbolos) con trampas.</span>
+        </button>
+      </div>
+
+      <div class="section-label">2. Elige fase de inicio (orden aleatorio dentro de cada fase)</div>
+      <div id="phasePicker" class="phase-list"></div>
+
+      <button type="button" id="btnStartGame" class="btn-primary-big">
+        ▶ EMPEZAR PARTIDA
+      </button>
+
+      <button type="button" id="btnViewReference" class="btn-secondary-outline">
+        📘 Ver código de referencia (Pila_1_1 &amp; Main)
+      </button>
+
+      <div id="startBestScore" class="best-score-bar"></div>
+    </section>
+
+    <!-- =======================================================================
+         PANTALLA PRINCIPAL DE JUEGO
+         ======================================================================= -->
+    <section id="gameScreen" class="game-screen hidden">
+      <!-- Cabecera fija superior -->
+      <header class="game-header">
+        <div class="header-row-top">
+          <div class="header-left-group">
+            <button type="button" id="btnHome" class="icon-btn" title="Volver al inicio" aria-label="Volver al inicio">🏠</button>
+            <button type="button" id="btnToggleMode" class="mode-switch-pill" title="Cambiar modo de juego">🧩 Puzle</button>
+            <button type="button" id="btnSound" class="icon-btn" title="Sonido" aria-label="Activar o silenciar sonido">🔊</button>
+          </div>
+          <div class="font-controls" data-font-controls aria-label="Tamaño de fuente">
+            <button type="button" class="font-btn" data-level="0">A-</button>
+            <button type="button" class="font-btn" data-level="1">A</button>
+            <button type="button" class="font-btn" data-level="2">A+</button>
+            <button type="button" class="font-btn" data-level="3">A++</button>
+          </div>
+        </div>
+
+        <div class="header-row-hud">
+          <div id="hudHearts" class="hearts-box" aria-label="Vidas restantes">❤️❤️❤️❤️❤️</div>
+          <div class="hud-stats">
+            <span id="hudProgress" class="hud-chip">Reto 1 / 25</span>
+            <span id="hudStreak" class="hud-chip streak">🔥 0</span>
+            <span id="hudScore" class="hud-chip score">⭐ 0</span>
+          </div>
+        </div>
+
+        <div class="progress-track">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+      </header>
+
+      <!-- Zona central scrollable con editor IDE y mensajes didácticos -->
+      <main id="workspace" class="workspace">
+        <div class="challenge-meta">
+          <div class="challenge-head-line">
+            <span id="phaseBadge" class="phase-badge">Fase 1/5</span>
+            <h2 id="challengeTitle" class="challenge-title">Título del reto</h2>
+          </div>
+          <p id="challengeDesc" class="challenge-desc">Descripción breve del objetivo.</p>
+        </div>
+
+        <div class="ide-card">
+          <div class="ide-tabbar">
+            <span class="ide-dots">
+              <span class="ide-dot r"></span>
+              <span class="ide-dot y"></span>
+              <span class="ide-dot g"></span>
+            </span>
+            <span id="fileTabName" class="ide-filename">☕ Pila_1_1.java</span>
+            <span id="modeHintBadge">Toca huecos/piezas</span>
+          </div>
+          <div id="codeEditor" class="code-body"></div>
+        </div>
+
+        <div id="feedbackBox" class="feedback-box hidden"></div>
+      </main>
+
+      <!-- Panel inferior ergonómico para el pulgar -->
+      <section class="bottom-drawer">
+        <!-- Herramientas exclusivas de Modo Difícil -->
+        <div id="hardToolbar" class="hard-toolbar hidden">
+          <div id="slotNavWrap" class="slot-nav">
+            <button type="button" id="btnPrevSlot" class="mini-tool-btn">◀</button>
+            <span id="slotNavLabel" class="slot-nav-label">Línea 1/1</span>
+            <button type="button" id="btnNextSlot" class="mini-tool-btn">▶</button>
+          </div>
+          <div class="slot-nav">
+            <button type="button" id="btnUndoToken" class="mini-tool-btn">⌫ Borrar última</button>
+            <button type="button" id="btnClearSlot" class="mini-tool-btn warn">🗑️ Limpiar línea</button>
+          </div>
+        </div>
+
+        <div class="bank-header">
+          <span id="bankTitle">Banco de bloques</span>
+          <span id="bankSubHint">Toca para colocar</span>
+        </div>
+
+        <div class="bank-scroll">
+          <div id="bankContainer"></div>
+        </div>
+
+        <div class="action-bar">
+          <button type="button" id="btnHint" class="btn-hint">💡 Pista (2)</button>
+          <button type="button" id="btnCompile" class="btn-compile">▶ COMPILAR (RUN)</button>
+        </div>
+      </section>
+    </section>
+
+    <!-- =======================================================================
+         MODAL DE ÉXITO + SIMULACIÓN VISUAL LIFO Y CONSOLA
+         ======================================================================= -->
+    <div id="successModal" class="modal-backdrop hidden">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <h3 id="successTitle" class="modal-title ok">✅ ¡Compilación exitosa!</h3>
+          <span id="successPoints" class="points-pill">+100 pts</span>
+        </div>
+        <p id="successSubtitle" class="modal-subtitle"></p>
+
+        <div class="sim-stage">
+          <div class="sim-stage-head">
+            <span>📦 Simulación Visual LIFO</span>
+            <button type="button" id="btnReplaySim" class="mini-tool-btn">↻ Repetir</button>
+          </div>
+          <div id="simStatusBar" class="sim-status-bar"></div>
+          <div id="simStackWrap" class="sim-stack-wrap"></div>
+          <div id="simCaption" class="sim-caption"></div>
+          <div class="sim-console">
+            <div class="sim-console-head">Console — Eclipse Output</div>
+            <div id="simConsole"></div>
+          </div>
+        </div>
+
+        <button type="button" id="btnNextChallenge" class="btn-primary-big">
+          Siguiente reto →
+        </button>
+      </div>
+    </div>
+
+    <!-- =======================================================================
+         MODAL DE GAME OVER (0 VIDAS)
+         ======================================================================= -->
+    <div id="gameOverModal" class="modal-backdrop hidden">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <h3 class="modal-title fail">💥 Game Over — 0 Vidas</h3>
+        </div>
+        <p class="modal-subtitle">
+          ¡No te rindas! Los errores de compilación son la mejor forma de fijar la lógica de punteros en <code>Pila_1_1</code>.
+        </p>
+        <div id="goStats" class="stats-grid"></div>
+        <button type="button" id="btnRetryPhase" class="btn-primary-big">
+          🔄 Reintentar desde esta fase
+        </button>
+        <button type="button" id="btnGoHome" class="btn-secondary-outline">
+          🏠 Volver al menú principal
+        </button>
+      </div>
+    </div>
+
+    <!-- =======================================================================
+         MODAL DE VICTORIA FINAL + GENERADOR MAIN.JAVA LISTO PARA COPIAR
+         ======================================================================= -->
+    <div id="victoryModal" class="modal-backdrop hidden">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <h3 id="victoryHeading" class="modal-title win">🏆 ¡Dominas Pila_1_1!</h3>
+        </div>
+        <p id="victorySubtitle" class="modal-subtitle">
+          Has superado todas las fases. Aquí tienes tu <code>Main.java</code> completo con pruebas de casos límite (pila vacía, <code>null</code>, <code>""</code>, conteo por inicial y orden LIFO) listo para pegar en Eclipse.
+        </p>
+        <div id="victoryStats" class="stats-grid"></div>
+
+        <div class="code-tabs">
+          <button type="button" id="victoryTabMain" class="code-tab-btn active">☕ Main.java</button>
+          <button type="button" id="victoryTabPila" class="code-tab-btn">☕ Pila_1_1.java</button>
+        </div>
+
+        <pre id="victoryCodePre" class="final-code-box"></pre>
+
+        <button type="button" id="btnCopyCode" class="btn-primary-big">
+          📋 Copiar Main.java
+        </button>
+        <button type="button" id="btnCloseVictory" class="btn-secondary-outline">
+          🏠 Volver al inicio / Nueva partida
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =======================================================================
+         1. CÓDIGO COMPLETO DE REFERENCIA (BONUS FINAL Y CONSULTA)
+         ======================================================================= */
+      const FULL_MAIN_JAVA = `package Examen_2;
+
+public class Main {
+    public static void main(String[] args) {
+        Pila_1_1 pila = new Pila_1_1();
+
+        // 1. Casos límite con la pila vacía
+        System.out.println("Pop en pila vacía: " + pila.pop());
+        System.out.println("Contar 'J' en pila vacía: " + pila.countStartingWith('J'));
+
+        // 2. Validación de entradas inválidas (null y cadena vacía)
+        System.out.println("Push null: " + pila.push(null));
+        System.out.println("Push vacío: " + pila.push(""));
+
+        // 3. Apilar varias palabras válidas
+        System.out.println("Push 'Java': " + pila.push("Java"));
+        System.out.println("Push 'Pila': " + pila.push("Pila"));
+        System.out.println("Push 'Jirafa': " + pila.push("Jirafa"));
+        System.out.println("Push 'Juego': " + pila.push("Juego"));
+
+        // 4. Contar por inicial sin destruir la pila
+        System.out.println("Empiezan por 'J': " + pila.countStartingWith('J'));
+        System.out.println("Empiezan por 'Z': " + pila.countStartingWith('Z'));
+
+        // 5. Desapilar en orden LIFO (última en entrar, primera en salir)
+        System.out.println("Pop 1 (LIFO): " + pila.pop());
+        System.out.println("Pop 2 (LIFO): " + pila.pop());
+        System.out.println("Pop 3 (LIFO): " + pila.pop());
+        System.out.println("Pop 4 (LIFO): " + pila.pop());
+
+        // 6. Confirmar que vuelve a estar vacía
+        System.out.println("Pop tras vaciar: " + pila.pop());
+    }
+}`;
+
+      const FULL_PILA_JAVA = `package Examen_2;
+
+public class Pila_1_1 {
+    private class Node {
+        String word;
+        Node next;
+
+        public Node(String word, Node next) {
+            this.word = word;
+            this.next = next;
+        }
+    }
+
+    private Node top;
+    private int size;
+
+    public Pila_1_1() {
+        top = null;
+        size = 0;
+    }
+
+    public boolean push(String word) {
+        if (word == null || word.isEmpty()) {
+            return false;
+        }
+        top = new Node(word, top);
+        size++;
+        return true;
+    }
+
+    public String pop() {
+        if (top == null) {
+            return null;
+        }
+        String extractedWord = top.word;
+        top = top.next;
+        size--;
+        return extractedWord;
+    }
+
+    public int countStartingWith(char letter) {
+        int count = 0;
+        Node current = top;
+        while (current != null) {
+            if (current.word.charAt(0) == letter) {
+                count++;
+            }
+            current = current.next;
+        }
+        return count;
+    }
+}`;
+
+      /* =======================================================================
+         2. DEFINICIÓN DE LAS 5 FASES Y LOS 25 RETOS ÚNICOS
+         ======================================================================= */
+      const PHASES = [
+        { id: 1, name: "Fase 1 — La base", sub: "Node, atributos y constructor Pila_1_1" },
+        { id: 2, name: "Fase 2 — Apilar", sub: "public boolean push(String word)" },
+        { id: 3, name: "Fase 3 — Desapilar", sub: "public String pop()" },
+        { id: 4, name: "Fase 4 — Recorrer sin destruir", sub: "public int countStartingWith(char letter)" },
+        { id: 5, name: "Fase 5 — Main y Generador Final", sub: "Pruebas LIFO, casos límite y Main.java" }
+      ];
+
+      const CHALLENGES = [
+        /* ---------------- FASE 1: LA BASE (5 RETOS) ---------------- */
+        {
+          id: "c01",
+          phase: 1,
+          file: "Pila_1_1.java",
+          title: "Paquete y declaración de clase",
+          desc: "Declara el paquete Examen_2 y abre la clase pública Pila_1_1.",
+          lines: [
+            { type: "slot", indent: 0, answer: "package Examen_2;", traps: ["import", "Examen_1", ":"], hint1: "Toda clase del proyecto comienza indicando su paquete con 'package'.", hint2: "La instrucción exacta es: package Examen_2;", errorMsg: "Usa la palabra clave `package` seguida de `Examen_2;` (con punto y coma)." },
+            { type: "code", indent: 0, text: "" },
+            { type: "slot", indent: 0, answer: "public class Pila_1_1 {", traps: ["private", "void", "Node", "("], hint1: "La clase debe ser accesible desde Main.java, por tanto es 'public'.", hint2: "Empieza con: public class Pila_1_1 {", errorMsg: "La declaración debe ser `public class Pila_1_1 {` respetando mayúsculas y guiones bajos." },
+            { type: "code", indent: 1, text: "// Aquí irá Node, atributos y métodos..." },
+            { type: "code", indent: 0, text: "}" }
+          ],
+          puzzleDecoys: ["import Examen_2;", "private class Pila_1_1 {"],
+          successMsg: "Paquete Examen_2 y clase pública Pila_1_1 configurados correctamente.",
+          sim: [
+            { stack: [], size: 0, caption: "Clase Pila_1_1 registrada en Examen_2", logs: ["[javac] Compilando Examen_2/Pila_1_1.java...", "[ok] Clase pública lista."] }
+          ]
+        },
+        {
+          id: "c02",
+          phase: 1,
+          file: "Pila_1_1.java",
+          title: "Clase interna privada Node",
+          desc: "Define la clase interna privada Node con su dato String word y su referencia al siguiente nodo.",
+          lines: [
+            { type: "code", indent: 0, text: "public class Pila_1_1 {" },
+            { type: "slot", indent: 1, answer: "private class Node {", traps: ["public", "static", "Pila_1_1"], hint1: "Node solo se usa dentro de Pila_1_1: debe ser 'private'.", hint2: "Empieza con: private class Node {", errorMsg: "Encapsula los nodos usando `private class Node {`." },
+            { type: "slot", indent: 2, answer: "String word;", traps: ["int", "char", "next"], hint1: "Cada nodo almacena una palabra de tipo texto (String).", hint2: "El atributo se llama 'word' y es de tipo String.", errorMsg: "Declara el dato del nodo como `String word;`." },
+            { type: "slot", indent: 2, answer: "Node next;", traps: ["String", "top", "prev"], hint1: "Cada nodo enlaza con el siguiente nodo que está debajo en la pila.", hint2: "El puntero al siguiente es de tipo Node y se llama 'next'.", errorMsg: "El enlace al siguiente nodo debe ser `Node next;`." },
+            { type: "code", indent: 1, text: "}" },
+            { type: "code", indent: 0, text: "}" }
+          ],
+          puzzleDecoys: ["public class Node {", "int word;", "String next;"],
+          successMsg: "¡Perfecto! Cada Node guarda una palabra (word) y apunta al siguiente nodo (next).",
+          sim: [
+            { stack: ["word"], size: 1, caption: "Estructura de un nodo: [ word | next ]", logs: ["Node creado: campo String word + referencia Node next"] }
+          ]
+        },
+        {
+          id: "c03",
+          phase: 1,
+          file: "Pila_1_1.java",
+          title: "Constructor de Node con this",
+          desc: "Completa el constructor de Node asignando los parámetros a los atributos del objeto.",
+          lines: [
+            { type: "code", indent: 1, text: "private class Node {" },
+            { type: "code", indent: 2, text: "String word;" },
+            { type: "code", indent: 2, text: "Node next;" },
+            { type: "slot", indent: 2, answer: "public Node(String word, Node next) {", traps: ["void", "int", "top"], hint1: "Un constructor lleva el mismo nombre que la clase y no tiene tipo de retorno.", hint2: "Recibe (String word, Node next) en ese orden.", errorMsg: "La firma correcta es `public Node(String word, Node next) {` (sin `void`)." },
+            { type: "slot", indent: 3, answer: "this.word = word;", traps: ["==", "next", "String"], hint1: "Usa 'this.' para diferenciar el atributo del parámetro.", hint2: "Asigna el parámetro word a this.word.", errorMsg: "Asigna el parámetro al atributo usando `this.word = word;`." },
+            { type: "slot", indent: 3, answer: "this.next = next;", traps: ["null", "==", "top"], hint1: "Enlaza el nuevo nodo con el nodo recibido en 'next'.", hint2: "Asigna next a this.next.", errorMsg: "Guarda el enlace recibido con `this.next = next;`." },
+            { type: "code", indent: 2, text: "}" },
+            { type: "code", indent: 1, text: "}" }
+          ],
+          puzzleDecoys: ["word = this.word;", "this.next = null;", "public void Node(String word, Node next) {"],
+          successMsg: "El constructor inicializa correctamente el dato y el enlace del nodo.",
+          sim: [
+            { stack: ["Java"], size: 1, caption: "new Node(\"Java\", null) → word=\"Java\", next=null", logs: ["Node(\"Java\", null) instanciado correctamente."] }
+          ]
+        },
+        {
+          id: "c04",
+          phase: 1,
+          file: "Pila_1_1.java",
+          title: "Atributos privados top y size",
+          desc: "Declara la cima de la pila (top) y el contador de elementos (size) con encapsulación privada.",
+          lines: [
+            { type: "code", indent: 0, text: "public class Pila_1_1 {" },
+            { type: "code", indent: 1, text: "// ... clase interna Node ..." },
+            { type: "slot", indent: 1, answer: "private Node top;", traps: ["public", "String", "next"], hint1: "top referencia al nodo en la cima de la pila.", hint2: "Es privado, de tipo Node y se llama top.", errorMsg: "Declara la cima como `private Node top;`." },
+            { type: "slot", indent: 1, answer: "private int size;", traps: ["public", "Node", "count"], hint1: "El tamaño de la pila es un número entero privado.", hint2: "Declara private int size;", errorMsg: "El contador de elementos debe ser `private int size;`." },
+            { type: "code", indent: 0, text: "}" }
+          ],
+          puzzleDecoys: ["public Node top;", "private String top;", "private Node size;"],
+          successMsg: "Atributos privados definidos: solo Pila_1_1 puede modificar top y size.",
+          sim: [
+            { stack: [], size: 0, caption: "Estado interno encapsulado: top y size", logs: ["Atributos: private Node top, private int size"] }
+          ]
+        },
+        {
+          id: "c05",
+          phase: 1,
+          file: "Pila_1_1.java",
+          title: "Constructor Pila_1_1()",
+          desc: "Inicializa una pila vacía poniendo top a null y size a 0.",
+          lines: [
+            { type: "code", indent: 1, text: "private Node top;" },
+            { type: "code", indent: 1, text: "private int size;" },
+            { type: "slot", indent: 1, answer: "public Pila_1_1() {", traps: ["void", "Node", "static"], hint1: "El constructor tiene el mismo nombre que la clase y sin parámetros.", hint2: "Escribe: public Pila_1_1() {", errorMsg: "El constructor no lleva `void`: debe ser `public Pila_1_1() {`." },
+            { type: "slot", indent: 2, answer: "top = null;", traps: ["==", "new", "next"], hint1: "Al nacer la pila no hay ningún nodo en la cima.", hint2: "Asigna null a top.", errorMsg: "Inicializa la cima vacía con `top = null;`." },
+            { type: "slot", indent: 2, answer: "size = 0;", traps: ["1", "==", "null"], hint1: "Una pila recién creada tiene cero elementos.", hint2: "Asigna 0 a size.", errorMsg: "El contador inicial debe ser `size = 0;`." },
+            { type: "code", indent: 1, text: "}" }
+          ],
+          puzzleDecoys: ["public void Pila_1_1() {", "top = new Node();", "size = 1;"],
+          successMsg: "¡Fase de inicialización lista! Ya puedes crear pilas vacías seguras.",
+          sim: [
+            { stack: [], size: 0, caption: "new Pila_1_1() → top = null, size = 0", logs: ["Pila_1_1 creada vacía (top=null, size=0)"] }
+          ]
+        },
+
+        /* ---------------- FASE 2: APILAR - PUSH (5 RETOS) ---------------- */
+        {
+          id: "c06",
+          phase: 2,
+          file: "Pila_1_1.java",
+          title: "Validación segura en push()",
+          desc: "Rechaza palabras null o vacías devolviendo false antes de crear ningún nodo.",
+          lines: [
+            { type: "slot", indent: 1, answer: "public boolean push(String word) {", traps: ["void", "String", "char"], hint1: "push recibe un String word y devuelve boolean (true/false).", hint2: "Firma exacta: public boolean push(String word) {", errorMsg: "push debe devolver `boolean` y recibir `String word`." },
+            { type: "slot", indent: 2, answer: "if (word == null || word.isEmpty()) {", traps: ["&&", "!=", "top"], hint1: "Comprueba primero null y después isEmpty() unidos con OR (||).", hint2: "if (word == null || word.isEmpty()) {", errorMsg: "Primero hay que comprobar `word == null` antes de `word.isEmpty()` usando `||` para evitar un NullPointerException." },
+            { type: "slot", indent: 3, answer: "return false;", traps: ["true", "null", "0"], hint1: "Si la palabra no es válida, indicamos que no se apiló.", hint2: "Devuelve false.", errorMsg: "Cuando la entrada es inválida, `push` devuelve `return false;`." },
+            { type: "code", indent: 2, text: "}" },
+            { type: "code", indent: 2, text: "top = new Node(word, top);" },
+            { type: "code", indent: 2, text: "size++;" },
+            { type: "code", indent: 2, text: "return true;" },
+            { type: "code", indent: 1, text: "}" }
+          ],
+          puzzleDecoys: ["if (word.isEmpty() || word == null) {", "if (word == null && word.isEmpty()) {", "return null;"],
+          successMsg: "¡Gran defensa! Gracias al cortocircuito ||, push(null) no lanza NullPointerException.",
+          sim: [
+            { stack: [], size: 0, caption: "Probando push(null)...", logs: ["pila.push(null) -> false (rechazado sin error)"] },
+            { stack: [], size: 0, caption: "Probando push(\"\")...", logs: ["pila.push(null) -> false (rechazado sin error)", "pila.push(\"\")   -> false (cadena vacía rechazada)"] }
+          ]
+        },
+        {
+          id: "c07",
+          phase: 2,
+          file: "Pila_1_1.java",
+          title: "Enlazar el nuevo nodo en la cima",
+          desc: "Construye la instrucción clave que crea el nuevo Node apuntando al antiguo top y actualiza top.",
+          lines: [
+            { type: "code", indent: 1, text: "public boolean push(String word) {" },
+            { type: "code", indent: 2, text: "if (word == null || word.isEmpty()) {" },
+            { type: "code", indent: 3, text: "return false;" },
+            { type: "code", indent: 2, text: "}" },
+            { type: "slot", indent: 2, answer: "top = new Node(word, top);", traps: ["next", "null", "==", "Node"], hint1: "El nuevo nodo debe apuntar al antiguo top como su 'next'.", hint2: "top = new Node(word, top);", errorMsg: "Usa `top = new Node(word, top);` para no perder los nodos anteriores." },
+            { type: "code", indent: 2, text: "size++;" },
+            { type: "code", indent: 2, text: "return true;" },
+            { type: "code", indent: 1, text: "}" }
+          ],
+          puzzleDecoys: ["top = new Node(top, word);", "top = new Node(word, null);", "top.next = new Node(word, top);"],
+          successMsg: "¡Clavado! El nuevo nodo se coloca arriba y apunta al antiguo top.",
+          sim: [
+            { stack: ["Java"], size: 1, caption: "Estado inicial: top -> \"Java\"", logs: ["pila.push(\"Java\") -> true"] },
+            { stack: ["Pila", "Java"], size: 2, caption: "new Node(\"Pila\", top) se enlaza encima de \"Java\"", logs: ["pila.push(\"Java\") -> true", "pila.push(\"Pila\") -> true (nueva cima)"] }
+          ]
+        },
+        {
+          id: "c08",
+          phase: 2,
+          file: "Pila_1_1.java",
+          title: "Actualizar contador y retorno en push",
+          desc: "Tras enlazar el nuevo nodo en top, incrementa size y confirma la operación devolviendo true.",
+          lines: [
+            { type: "code", indent: 1, text: "public boolean push(String word) {" },
+            { type: "code", indent: 2, text: "if (word == null || word.isEmpty()) {" },
+            { type: "code", indent: 3, text: "return false;" },
+            { type: "code", indent: 2, text: "}" },
+            { type: "code", indent: 2, text: "top = new Node(word, top);" },
+            { type: "slot", indent: 2, answer: "size++;", traps: ["--", "count", "="], hint1: "Hay un elemento más en la pila: aumenta el contador size en 1.", hint2: "Usa el operador de incremento: size++;", errorMsg: "Aumenta el tamaño de la pila con `size++;`." },
+            { type: "slot", indent: 2, answer: "return true;", traps: ["false", "word", "size"], hint1: "La inserción tuvo éxito; devuelve el booleano correspondiente.", hint2: "return true;", errorMsg: "Finaliza el método confirmando el éxito con `return true;`." },
+            { type: "code", indent: 1, text: "}" }
+          ],
+          puzzleDecoys: ["size--;", "return word;", "size = 1;"],
+          successMsg: "size sincronizado con el número real de nodos y retorno true correcto.",
+          sim: [
+            { stack: ["Alpha"], size: 1, caption: "push(\"Alpha\") → size pasa a 1", logs: ["push(\"Alpha\") -> true | size=1"] },
+            { stack: ["Beta", "Alpha"], size: 2, caption: "push(\"Beta\") → size pasa a 2", logs: ["push(\"Alpha\") -> true | size=1", "push(\"Beta\")  -> true | size=2"] }
+          ]
+        },
+        {
+          id: "c09",
+          phase: 2,
+          file: "Pila_1_1.java",
+          title: "Flujo seguro: validar antes de apilar",
+          desc: "Coloca en el orden correcto la guarda de validación y la creación del nodo en push.",
+          lines: [
+            { type: "code", indent: 1, text: "public boolean push(String word) {" },
+            { type: "slot", indent: 2, answer: "if (word == null || word.isEmpty()) {", traps: ["&&", "top", "!="], hint1: "Primero verifica que word no sea null ni vacía.", hint2: "if (word == null || word.isEmpty()) {", errorMsg: "Valida primero `if (word == null || word.isEmpty()) {`." },
+            { type: "slot", indent: 3, answer: "return false;", traps: ["true", "null"], hint1: "Si falla la validación, sal inmediatamente con false.", hint2: "return false;", errorMsg: "Dentro del `if` debes devolver `return false;`." },
+            { type: "code", indent: 2, text: "}" },
+            { type: "slot", indent: 2, answer: "top = new Node(word, top);", traps: ["null", "next", "=="], hint1: "Ahora que word es válida, crea el nodo encima del top actual.", hint2: "top = new Node(word, top);", errorMsg: "Crea el nodo enlazando con la cima actual: `top = new Node(word, top);`." },
+            { type: "code", indent: 2, text: "size++;" },
+            { type: "code", indent: 2, text: "return true;" },
+            { type: "code", indent: 1, text: "}" }
+          ],
+          puzzleDecoys: ["top = new Node(word, null);", "if (top == null) {", "return true;"],
+          successMsg: "Orden de ejecución impecable: nunca se apilan datos corruptos.",
+          sim: [
+            { stack: [], size: 0, caption: "push(\"\") bloqueado antes de crear nodo", logs: ["push(\"\") -> false"] },
+            { stack: ["Nube"], size: 1, caption: "push(\"Nube\") pasa la guarda y se apila", logs: ["push(\"\") -> false", "push(\"Nube\") -> true"] }
+          ]
+        },
+        {
+          id: "c10",
+          phase: 2,
+          file: "Pila_1_1.java",
+          title: "Cuerpo completo de push(String word)",
+          desc: "Reconstruye las 5 instrucciones esenciales del cuerpo de push sin caer en las trampas.",
+          lines: [
+            { type: "code", indent: 1, text: "public boolean push(String word) {" },
+            { type: "slot", indent: 2, answer: "if (word == null || word.isEmpty()) {", traps: ["&&", "top"], hint1: "Comprueba null primero y luego isEmpty() con ||.", hint2: "if (word == null || word.isEmpty()) {", errorMsg: "Usa `if (word == null || word.isEmpty()) {` para evitar NullPointerException." },
+            { type: "slot", indent: 3, answer: "return false;", traps: ["null", "true"], hint1: "Rechaza devolviendo false.", hint2: "return false;", errorMsg: "Si la palabra no sirve, devuelve `return false;`." },
+            { type: "code", indent: 2, text: "}" },
+            { type: "slot", indent: 2, answer: "top = new Node(word, top);", traps: ["null", "next"], hint1: "Enlaza el nuevo nodo apuntando al antiguo top.", hint2: "top = new Node(word, top);", errorMsg: "Actualiza la cima con `top = new Node(word, top);`." },
+            { type: "slot", indent: 2, answer: "size++;", traps: ["--", "count"], hint1: "Incrementa el contador de nodos.", hint2: "size++;", errorMsg: "No olvides incrementar `size++;`." },
+            { type: "slot", indent: 2, answer: "return true;", traps: ["false", "word"], hint1: "Confirma el apilado.", hint2: "return true;", errorMsg: "Al terminar con éxito, devuelve `return true;`." },
+            { type: "code", indent: 1, text: "}" }
+          ],
+          puzzleDecoys: ["if (word.isEmpty() || word == null) {", "top = new Node(word, null);", "size--;"],
+          successMsg: "¡Dominas push(String word) al 100%!",
+          sim: [
+            { stack: ["Uno"], size: 1, caption: "push(\"Uno\") → true", logs: ["push(\"Uno\") -> true"] },
+            { stack: ["Dos", "Uno"], size: 2, caption: "push(\"Dos\") → true", logs: ["push(\"Uno\") -> true", "push(\"Dos\") -> true"] },
+            { stack: ["Tres", "Dos", "Uno"], size: 3, caption: "push(\"Tres\") → true (cima actual)", logs: ["push(\"Uno\") -> true", "push(\"Dos\") -> true", "push(\"Tres\") -> true"] }
+          ]
+        },
+
+        /* ---------------- FASE 3: DESAPILAR - POP (5 RETOS) ---------------- */
+        {
+          id: "c11",
+          phase: 3,
+          file: "Pila_1_1.java",
+          title: "Firma de pop() y guarda de pila vacía",
+          desc: "Protege pop() devolviendo null si la pila está vacía (top == null).",
+          lines: [
+            { type: "slot", indent: 1, answer: "public String pop() {", traps: ["boolean", "void", "word"], hint1: "pop no recibe parámetros y devuelve la palabra (String).", hint2: "public String pop() {", errorMsg: "La firma es `public String pop() {` (devuelve `String` y no tiene parámetros)." },
+            { type: "slot", indent: 2, answer: "if (top == null) {", traps: ["!=", "=", "word"], hint1: "Una pila está vacía cuando top apunta a null.", hint2: "if (top == null) {", errorMsg: "Comprueba pila vacía con `if (top == null) {`." },
+            { type: "slot", indent: 3, answer: "return null;", traps: ["false", "\"\"", "top"], hint1: "Si no hay elementos, pop devuelve null.", hint2: "return null;", errorMsg: "En pila vacía, `pop()` debe retornar `return null;`." },
+            { type: "code", indent: 2, text: "}" },
+            { type: "code", indent: 2, text: "String extractedWord = top.word;" },
+            { type: "code", indent: 2, text: "top = top.next;" },
+            { type: "code", indent: 2, text: "size--;" },
+            { type: "code", indent: 2, text: "return extractedWord;" },
+            { type: "code", indent: 1, text: "}" }
+          ],
+          puzzleDecoys: ["public boolean pop() {", "if (top != null) {", "return \"\";"],
+          successMsg: "¡Bien protegido! Llamar a pop() con pila vacía devuelve null sin NullPointerException.",
+          sim: [
+            { stack: [], size: 0, caption: "top es null → pop() devuelve null de forma segura", logs: ["pila.pop() -> null (pila vacía)"] }
+          ]
+        },
+        {
+          id: "c12",
+          phase: 3,
+          file: "Pila_1_1.java",
+          title: "Guardar top.word antes de desapilar",
+          desc: "Rescata la palabra del nodo en la cima en la variable extractedWord antes de mover top.",
+          lines: [
+            { type: "code", indent: 1, text: "public String pop() {" },
+            { type: "code", indent: 2, text: "if (top == null) {" },
+            { type: "code", indent: 3, text: "return null;" },
+            { type: "code", indent: 2, text: "}" },
+            { type: "slot", indent: 2, answer: "String extractedWord = top.word;", traps: ["int", "next", "==", ","], hint1: "Declara una variable String llamada extractedWord.", hint2: "Copia el texto del nodo cima: String extractedWord = top.word;", errorMsg: "¡Cuidado! Guarda `top.word` en `String extractedWord = top.word;` antes de mover `top = top.next`." },
+            { type: "code", indent: 2, text: "top = top.next;" },
+            { type: "code", indent: 2, text: "size--;" },
+            { type: "code", indent: 2, text: "return extractedWord;" },
+            { type: "code", indent: 1, text: "}" }
+          ],
+          puzzleDecoys: ["String extractedWord = top.next;", "Node extractedWord = top.word;", "String extractedWord == top.word;"],
+          successMsg: "¡Exacto! extractedWord conserva el valor aunque luego desenlacemos la cima.",
+          sim: [
+            { stack: ["Beta", "Alpha"], size: 2, extracted: "Beta", caption: "extractedWord = top.word → \"Beta\" a salvo", logs: ["extractedWord = \"Beta\""] },
+            { stack: ["Alpha"], size: 1, extracted: "Beta", caption: "Ahora ya podemos mover top sin perder \"Beta\"", logs: ["extractedWord = \"Beta\"", "pop() devuelve: Beta"] }
+          ]
+        },
+        {
+          id: "c13",
+          phase: 3,
+          file: "Pila_1_1.java",
+          title: "Desenlazar cima y decrementar size",
+          desc: "Mueve top al siguiente nodo y resta uno al contador size.",
+          lines: [
+            { type: "code", indent: 1, text: "public String pop() {" },
+            { type: "code", indent: 2, text: "if (top == null) {" },
+            { type: "code", indent: 3, text: "return null;" },
+            { type: "code", indent: 2, text: "}" },
+            { type: "code", indent: 2, text: "String extractedWord = top.word;" },
+            { type: "slot", indent: 2, answer: "top = top.next;", traps: ["word", "null", "=="], hint1: "La nueva cima pasa a ser el nodo que estaba justo debajo.", hint2: "top = top.next;", errorMsg: "Avanza la cima al nodo siguiente con `top = top.next;`." },
+            { type: "slot", indent: 2, answer: "size--;", traps: ["++", "count", "="], hint1: "Hay un elemento menos en la pila.", hint2: "size--;", errorMsg: "Decrementa el contador usando `size--;`." },
+            { type: "code", indent: 2, text: "return extractedWord;" },
+            { type: "code", indent: 1, text: "}" }
+          ],
+          puzzleDecoys: ["top.next = top;", "top = null;", "size++;"],
+          successMsg: "El nodo antiguo queda suelto para el Garbage Collector y top apunta al siguiente.",
+          sim: [
+            { stack: ["Jirafa", "Pila", "Java"], size: 3, caption: "Antes de mover top: cima es \"Jirafa\"", logs: ["size=3, top=\"Jirafa\""] },
+            { stack: ["Pila", "Java"], size: 2, extracted: "Jirafa", caption: "top = top.next; size--; → nueva cima \"Pila\"", logs: ["size=3, top=\"Jirafa\"", "pop() -> Jirafa | size=2, top=\"Pila\""] }
+          ]
+        },
+        {
+          id: "c14",
+          phase: 3,
+          file: "Pila_1_1.java",
+          title: "El orden crítico en pop()",
+          desc: "Ordena correctamente la extracción, el desplazamiento de top y el retorno.",
+          lines: [
+            { type: "code", indent: 1, text: "public String pop() {" },
+            { type: "code", indent: 2, text: "if (top == null) {" },
+            { type: "code", indent: 3, text: "return null;" },
+            { type: "code", indent: 2, text: "}" },
+            { type: "slot", indent: 2, answer: "String extractedWord = top.word;", traps: ["int", "next", "=="], hint1: "Paso 1: guarda top.word antes de tocar top.", hint2: "String extractedWord = top.word;", errorMsg: "¡Cuidado! Guarda `top.word` antes de mover `top = top.next`." },
+            { type: "slot", indent: 2, answer: "top = top.next;", traps: ["word", "current", "null"], hint1: "Paso 2: mueve top al nodo siguiente.", hint2: "top = top.next;", errorMsg: "Tras guardar la palabra, avanza la cima con `top = top.next;`." },
+            { type: "code", indent: 2, text: "size--;" },
+            { type: "slot", indent: 2, answer: "return extractedWord;", traps: ["top", "word", "null"], hint1: "Paso 3: devuelve la variable guardada, no top.word.", hint2: "return extractedWord;", errorMsg: "Devuelve la variable temporal `return extractedWord;` (el nuevo `top` podría ser `null`)." },
+            { type: "code", indent: 1, text: "}" }
+          ],
+          puzzleDecoys: ["return top.word;", "return top;", "top = null;"],
+          successMsg: "¡Orden LIFO dominado! Si devolvieras top.word tras mover top, fallaría al vaciar el último nodo.",
+          sim: [
+            { stack: ["Última"], size: 1, extracted: "Última", caption: "Guardamos \"Última\" antes de que top pase a null", logs: ["extractedWord = \"Última\""] },
+            { stack: [], size: 0, extracted: "Última", caption: "top ahora es null, pero devolvemos \"Última\" sin fallo", logs: ["extractedWord = \"Última\"", "pop() -> Última | pila ahora vacía"] }
+          ]
+        },
+        {
+          id: "c15",
+          phase: 3,
+          file: "Pila_1_1.java",
+          title: "Método pop() completo",
+          desc: "Construye el cuerpo entero de pop() desde la comprobación de pila vacía hasta el retorno.",
+          lines: [
+            { type: "code", indent: 1, text: "public String pop() {" },
+            { type: "slot", indent: 2, answer: "if (top == null) {", traps: ["!=", "size"], hint1: "Comprueba primero si la pila está vacía.", hint2: "if (top == null) {", errorMsg: "Empieza validando `if (top == null) {`." },
+            { type: "slot", indent: 3, answer: "return null;", traps: ["false", "\"\""], hint1: "Si está vacía, devuelve null.", hint2: "return null;", errorMsg: "Devuelve `return null;` si no hay nodos." },
+            { type: "code", indent: 2, text: "}" },
+            { type: "slot", indent: 2, answer: "String extractedWord = top.word;", traps: ["int", "next", "=="], hint1: "Rescata el dato de la cima.", hint2: "String extractedWord = top.word;", errorMsg: "Guarda primero `String extractedWord = top.word;`." },
+            { type: "slot", indent: 2, answer: "top = top.next;", traps: ["null", "word"], hint1: "Desenlaza la cima.", hint2: "top = top.next;", errorMsg: "Mueve la cima con `top = top.next;`." },
+            { type: "slot", indent: 2, answer: "size--;", traps: ["++", "count"], hint1: "Actualiza size.", hint2: "size--;", errorMsg: "Resta uno al tamaño con `size--;`." },
+            { type: "slot", indent: 2, answer: "return extractedWord;", traps: ["top", "null"], hint1: "Retorna la palabra extraída.", hint2: "return extractedWord;", errorMsg: "Finaliza con `return extractedWord;`." },
+            { type: "code", indent: 1, text: "}" }
+          ],
+          puzzleDecoys: ["return top.word;", "size++;", "if (top != null) {"],
+          successMsg: "¡Impecable! Has reconstruido pop() de principio a fin.",
+          sim: [
+            { stack: ["C", "B", "A"], size: 3, caption: "Pila con 3 elementos (LIFO)", logs: ["Estado inicial: [C, B, A]"] },
+            { stack: ["B", "A"], size: 2, extracted: "C", caption: "1º pop() → sale \"C\"", logs: ["pop() -> C"] },
+            { stack: ["A"], size: 1, extracted: "B", caption: "2º pop() → sale \"B\"", logs: ["pop() -> C", "pop() -> B"] }
+          ]
+        },
+
+        /* ---------------- FASE 4: RECORRER SIN DESTRUIR (5 RETOS) ---------------- */
+        {
+          id: "c16",
+          phase: 4,
+          file: "Pila_1_1.java",
+          title: "Firma y puntero auxiliar current",
+          desc: "Declara countStartingWith(char letter), inicializa count a 0 y crea el puntero auxiliar current en top.",
+          lines: [
+            { type: "slot", indent: 1, answer: "public int countStartingWith(char letter) {", traps: ["String", "boolean", "void"], hint1: "Devuelve un entero (int) y recibe un carácter (char letter).", hint2: "public int countStartingWith(char letter) {", errorMsg: "La firma es `public int countStartingWith(char letter) {`." },
+            { type: "slot", indent: 2, answer: "int count = 0;", traps: ["1", "String", "=="], hint1: "Necesitas un acumulador entero que empiece en 0.", hint2: "int count = 0;", errorMsg: "Inicializa el contador con `int count = 0;`." },
+            { type: "slot", indent: 2, answer: "Node current = top;", traps: ["String", "next", "null"], hint1: "Crea un puntero auxiliar Node para recorrer sin tocar top.", hint2: "Node current = top;", errorMsg: "Usa un puntero auxiliar `Node current = top;` para no destruir la pila." },
+            { type: "code", indent: 2, text: "while (current != null) {" },
+            { type: "code", indent: 3, text: "if (current.word.charAt(0) == letter) {" },
+            { type: "code", indent: 4, text: "count++;" },
+            { type: "code", indent: 3, text: "}" },
+            { type: "code", indent: 3, text: "current = current.next;" },
+            { type: "code", indent: 2, text: "}" },
+            { type: "code", indent: 2, text: "return count;" },
+            { type: "code", indent: 1, text: "}" }
+          ],
+          puzzleDecoys: ["public int countStartingWith(String letter) {", "Node current = top.next;", "int count = 1;"],
+          successMsg: "¡Exacto! El puntero current nos permite caminar por los nodos dejando top intacto.",
+          sim: [
+            { stack: ["Java", "Pila"], size: 2, currentIndex: 0, count: 0, caption: "top permanece fijo; current empieza en la cima", logs: ["count = 0, current = top (\"Java\")"] }
+          ]
+        },
+        {
+          id: "c17",
+          phase: 4,
+          file: "Pila_1_1.java",
+          title: "Bucle while seguro sobre current",
+          desc: "Controla el recorrido mientras current no sea null y avanza current en cada iteración.",
+          lines: [
+            { type: "code", indent: 1, text: "public int countStartingWith(char letter) {" },
+            { type: "code", indent: 2, text: "int count = 0;" },
+            { type: "code", indent: 2, text: "Node current = top;" },
+            { type: "slot", indent: 2, answer: "while (current != null) {", traps: ["==", "top", "next"], hint1: "Repite mientras current apunte a un nodo real (distinto de null).", hint2: "while (current != null) {", errorMsg: "Usa `while (current != null) {` (si usas `current.next != null`, te saltarás el último nodo)." },
+            { type: "code", indent: 3, text: "if (current.word.charAt(0) == letter) {" },
+            { type: "code", indent: 4, text: "count++;" },
+            { type: "code", indent: 3, text: "}" },
+            { type: "slot", indent: 3, answer: "current = current.next;", traps: ["top", "word", "=="], hint1: "Salta al siguiente nodo moviendo current, ¡nunca top!", hint2: "current = current.next;", errorMsg: "Avanza el puntero auxiliar con `current = current.next;` (no muevas `top`)." },
+            { type: "code", indent: 2, text: "}" },
+            { type: "code", indent: 2, text: "return count;" },
+            { type: "code", indent: 1, text: "}" }
+          ],
+          puzzleDecoys: ["while (top != null) {", "while (current.next != null) {", "top = top.next;"],
+          successMsg: "¡Genial! Recorres todos los nodos hasta null sin perder ni un solo elemento.",
+          sim: [
+            { stack: ["Jirafa", "Pila", "Java"], size: 3, currentIndex: 0, count: 1, matchIndex: 0, caption: "Iteración 1: current en \"Jirafa\"", logs: ["Visitando: Jirafa"] },
+            { stack: ["Jirafa", "Pila", "Java"], size: 3, currentIndex: 1, count: 1, caption: "Iteración 2: current avanza a \"Pila\" (top sigue arriba)", logs: ["Visitando: Jirafa", "Visitando: Pila"] },
+            { stack: ["Jirafa", "Pila", "Java"], size: 3, currentIndex: 2, count: 2, matchIndex: 2, caption: "Iteración 3: current llega al último nodo \"Java\"", logs: ["Visitando: Jirafa", "Visitando: Pila", "Visitando: Java -> fin (null)"] }
+          ]
+        },
+        {
+          id: "c18",
+          phase: 4,
+          file: "Pila_1_1.java",
+          title: "Comprobar la inicial con charAt(0)",
+          desc: "Compara el primer carácter de current.word con letter y suma 1 a count si coincide.",
+          lines: [
+            { type: "code", indent: 2, text: "while (current != null) {" },
+            { type: "slot", indent: 3, answer: "if (current.word.charAt(0) == letter) {", traps: ["1", "=", "top", "next"], hint1: "Accede al texto del nodo (current.word) y toma su índice 0 con charAt(0).", hint2: "if (current.word.charAt(0) == letter) {", errorMsg: "La primera letra de un String está en el índice 0: `if (current.word.charAt(0) == letter) {`." },
+            { type: "slot", indent: 4, answer: "count++;", traps: ["size", "--", "="], hint1: "Si la inicial coincide, incrementa el contador local.", hint2: "count++;", errorMsg: "Suma uno al contador con `count++;` (no modifiques `size`)." },
+            { type: "code", indent: 3, text: "}" },
+            { type: "code", indent: 3, text: "current = current.next;" },
+            { type: "code", indent: 2, text: "}" }
+          ],
+          puzzleDecoys: ["if (current.word.charAt(1) == letter) {", "if (current.word == letter) {", "size++;"],
+          successMsg: "¡Perfecto! charAt(0) devuelve un char que comparamos directamente con ==.",
+          sim: [
+            { stack: ["Jirafa", "Sol", "Java"], size: 3, currentIndex: 0, matchIndex: 0, count: 1, caption: "'J' == 'J' → ¡Coincide! count = 1", logs: ["\"Jirafa\".charAt(0) == 'J' -> true (count=1)"] },
+            { stack: ["Jirafa", "Sol", "Java"], size: 3, currentIndex: 1, count: 1, caption: "'S' == 'J' → No coincide", logs: ["\"Jirafa\".charAt(0) == 'J' -> true (count=1)", "\"Sol\".charAt(0)    == 'J' -> false"] },
+            { stack: ["Jirafa", "Sol", "Java"], size: 3, currentIndex: 2, matchIndex: 2, count: 2, caption: "'J' == 'J' → ¡Coincide! count = 2", logs: ["\"Jirafa\".charAt(0) == 'J' -> true (count=1)", "\"Sol\".charAt(0)    == 'J' -> false", "\"Java\".charAt(0)   == 'J' -> true (count=2)"] }
+          ]
+        },
+        {
+          id: "c19",
+          phase: 4,
+          file: "Pila_1_1.java",
+          title: "Avance fuera del if y retorno final",
+          desc: "Asegúrate de avanzar current fuera del if (para no crear un bucle infinito) y devolver count.",
+          lines: [
+            { type: "code", indent: 2, text: "while (current != null) {" },
+            { type: "code", indent: 3, text: "if (current.word.charAt(0) == letter) {" },
+            { type: "code", indent: 4, text: "count++;" },
+            { type: "code", indent: 3, text: "}" },
+            { type: "slot", indent: 3, answer: "current = current.next;", traps: ["top", "word", "null"], hint1: "Siempre debes avanzar al siguiente nodo, coincida o no la letra.", hint2: "current = current.next;", errorMsg: "Avanza siempre fuera del `if` con `current = current.next;` o caerás en un bucle infinito." },
+            { type: "code", indent: 2, text: "}" },
+            { type: "slot", indent: 2, answer: "return count;", traps: ["size", "current", "0"], hint1: "Cuando current llegue a null, devuelve el total contado.", hint2: "return count;", errorMsg: "Al terminar el bucle, devuelve `return count;`." },
+            { type: "code", indent: 1, text: "}" }
+          ],
+          puzzleDecoys: ["top = top.next;", "return size;", "return current;"],
+          successMsg: "¡Cero bucles infinitos! La pila queda íntegra y el resultado es exacto.",
+          sim: [
+            { stack: ["Sol", "Java"], size: 2, currentIndex: 1, matchIndex: 1, count: 1, caption: "Recorrido terminado → return count (1)", logs: ["countStartingWith('J') -> 1 | pila intacta (size=2)"] }
+          ]
+        },
+        {
+          id: "c20",
+          phase: 4,
+          file: "Pila_1_1.java",
+          title: "Método countStartingWith() completo",
+          desc: "Ensambla todo el algoritmo de recorrido no destructivo de la pila.",
+          lines: [
+            { type: "code", indent: 1, text: "public int countStartingWith(char letter) {" },
+            { type: "slot", indent: 2, answer: "int count = 0;", traps: ["1", "String"], hint1: "Inicializa el contador a 0.", hint2: "int count = 0;", errorMsg: "Empieza con `int count = 0;`." },
+            { type: "slot", indent: 2, answer: "Node current = top;", traps: ["next", "null"], hint1: "Copia la referencia de top en current.", hint2: "Node current = top;", errorMsg: "Declara el puntero auxiliar `Node current = top;`." },
+            { type: "slot", indent: 2, answer: "while (current != null) {", traps: ["==", "top"], hint1: "Recorre mientras current no sea null.", hint2: "while (current != null) {", errorMsg: "El bucle debe ser `while (current != null) {`." },
+            { type: "slot", indent: 3, answer: "if (current.word.charAt(0) == letter) {", traps: ["1", "="], hint1: "Compara la inicial de current.word con letter.", hint2: "if (current.word.charAt(0) == letter) {", errorMsg: "Comprueba la primera letra con `if (current.word.charAt(0) == letter) {`." },
+            { type: "code", indent: 4, text: "count++;" },
+            { type: "code", indent: 3, text: "}" },
+            { type: "slot", indent: 3, answer: "current = current.next;", traps: ["top", "word"], hint1: "Avanza al nodo siguiente.", hint2: "current = current.next;", errorMsg: "Avanza con `current = current.next;`." },
+            { type: "code", indent: 2, text: "}" },
+            { type: "slot", indent: 2, answer: "return count;", traps: ["size", "0"], hint1: "Devuelve el resultado acumulado.", hint2: "return count;", errorMsg: "Termina con `return count;`." },
+            { type: "code", indent: 1, text: "}" }
+          ],
+          puzzleDecoys: ["while (top != null) {", "top = top.next;", "return size;"],
+          successMsg: "¡Eres un maestro de los recorridos enlazados! Pila_1_1.java ya es 100% tuya.",
+          sim: [
+            { stack: ["Juego", "Pila", "Java"], size: 3, currentIndex: 0, matchIndex: 0, count: 1, caption: "current en \"Juego\" (+1)", logs: ["Buscando inicial 'J'..."] },
+            { stack: ["Juego", "Pila", "Java"], size: 3, currentIndex: 2, matchIndex: 2, count: 2, caption: "current en \"Java\" (+1) → total = 2", logs: ["Buscando inicial 'J'...", "countStartingWith('J') -> 2 (3 nodos conservados)"] }
+          ]
+        },
+
+        /* ---------------- FASE 5: MAIN.JAVA Y GENERADOR FINAL (5 RETOS) ---------------- */
+        {
+          id: "c21",
+          phase: 5,
+          file: "Main.java",
+          title: "Clase Main e instanciación de Pila_1_1",
+          desc: "Crea el punto de entrada main e instancia un objeto pila de la clase Pila_1_1.",
+          lines: [
+            { type: "code", indent: 0, text: "package Examen_2;" },
+            { type: "slot", indent: 0, answer: "public class Main {", traps: ["private", "Pila_1_1", "void"], hint1: "Declara la clase pública Main.", hint2: "public class Main {", errorMsg: "Abre la clase con `public class Main {`." },
+            { type: "slot", indent: 1, answer: "public static void main(String[] args) {", traps: ["int", "private", "String"], hint1: "Firma estándar del método main en Java.", hint2: "public static void main(String[] args) {", errorMsg: "El método principal es `public static void main(String[] args) {`." },
+            { type: "slot", indent: 2, answer: "Pila_1_1 pila = new Pila_1_1();", traps: ["Node", "==", "String"], hint1: "Declara la variable pila e invoca al constructor con new.", hint2: "Pila_1_1 pila = new Pila_1_1();", errorMsg: "Instancia la pila con `Pila_1_1 pila = new Pila_1_1();`." },
+            { type: "code", indent: 1, text: "}" },
+            { type: "code", indent: 0, text: "}" }
+          ],
+          puzzleDecoys: ["public void main(String[] args) {", "Node pila = new Pila_1_1();", "Pila_1_1 pila = Pila_1_1();"],
+          successMsg: "¡Main.java listo para arrancar y probar nuestra pila!",
+          sim: [
+            { stack: [], size: 0, caption: "Main ejecutado → pila creada vacía", logs: ["Iniciando Examen_2.Main...", "pila = new Pila_1_1() -> ok"] }
+          ]
+        },
+        {
+          id: "c22",
+          phase: 5,
+          file: "Main.java",
+          title: "Probar casos límite (vacía, null y \"\")",
+          desc: "Imprime por consola el resultado de hacer pop en pila vacía y de intentar apilar null y cadena vacía.",
+          lines: [
+            { type: "code", indent: 2, text: "Pila_1_1 pila = new Pila_1_1();" },
+            { type: "slot", indent: 2, answer: "System.out.println(pila.pop());", traps: ["push", "Pila_1_1", "null"], hint1: "Llama a pila.pop() dentro de System.out.println(...).", hint2: "System.out.println(pila.pop());", errorMsg: "Prueba la pila vacía con `System.out.println(pila.pop());` (debe imprimir `null`)." },
+            { type: "slot", indent: 2, answer: "System.out.println(pila.push(null));", traps: ["pop", "\"null\"", "false"], hint1: "Pasa el literal null (sin comillas) a pila.push(...).", hint2: "System.out.println(pila.push(null));", errorMsg: "Usa `System.out.println(pila.push(null));` sin comillas en `null`." },
+            { type: "slot", indent: 2, answer: "System.out.println(pila.push(\"\"));", traps: ["pop", "null", "' '"], hint1: "Prueba a apilar la cadena vacía \"\" dentro de println.", hint2: "System.out.println(pila.push(\"\"));", errorMsg: "Prueba cadena vacía con `System.out.println(pila.push(\"\"));`." }
+          ],
+          puzzleDecoys: ["System.out.println(pila.push(\"null\"));", "System.out.println(Pila_1_1.pop());", "pila.pop(null);"],
+          successMsg: "¡Excelente batería de casos límite! Todos devuelven resultados seguros.",
+          sim: [
+            { stack: [], size: 0, caption: "Los 3 casos límite pasan sin lanzar excepciones", logs: ["null", "false", "false"] }
+          ]
+        },
+        {
+          id: "c23",
+          phase: 5,
+          file: "Main.java",
+          title: "Apilar palabras de prueba con push",
+          desc: "Apila en orden las palabras \"Java\", \"Pila\" y \"Jirafa\" sobre la instancia pila.",
+          lines: [
+            { type: "code", indent: 2, text: "Pila_1_1 pila = new Pila_1_1();" },
+            { type: "slot", indent: 2, answer: "pila.push(\"Java\");", traps: ["pop", "Pila_1_1", "'J'"], hint1: "Invoca el método push sobre el objeto pila pasando \"Java\".", hint2: "pila.push(\"Java\");", errorMsg: "Apila el primer elemento con `pila.push(\"Java\");` (comillas dobles para `String`)." },
+            { type: "slot", indent: 2, answer: "pila.push(\"Pila\");", traps: ["pop", "null", "=="], hint1: "Apila ahora \"Pila\" encima de \"Java\".", hint2: "pila.push(\"Pila\");", errorMsg: "Usa `pila.push(\"Pila\");`." },
+            { type: "slot", indent: 2, answer: "pila.push(\"Jirafa\");", traps: ["pop", "word", "countStartingWith"], hint1: "Apila \"Jirafa\" para que quede en la cima.", hint2: "pila.push(\"Jirafa\");", errorMsg: "Añade el tercer elemento con `pila.push(\"Jirafa\");`." }
+          ],
+          puzzleDecoys: ["Pila_1_1.push(\"Java\");", "pila.pop(\"Pila\");", "pila.push('Jirafa');"],
+          successMsg: "¡Tres palabras apiladas! Recuerda: \"Jirafa\" fue la última en entrar, así que está en top.",
+          sim: [
+            { stack: ["Java"], size: 1, caption: "pila.push(\"Java\")", logs: ["push(\"Java\") -> true"] },
+            { stack: ["Pila", "Java"], size: 2, caption: "pila.push(\"Pila\")", logs: ["push(\"Java\") -> true", "push(\"Pila\") -> true"] },
+            { stack: ["Jirafa", "Pila", "Java"], size: 3, caption: "pila.push(\"Jirafa\") → cima actual", logs: ["push(\"Java\") -> true", "push(\"Pila\") -> true", "push(\"Jirafa\") -> true"] }
+          ]
+        },
+        {
+          id: "c24",
+          phase: 5,
+          file: "Main.java",
+          title: "Contar por inicial y comprobar orden LIFO",
+          desc: "Imprime cuántas palabras empiezan por 'J' y luego extrae las dos de la cima con pop().",
+          lines: [
+            { type: "code", indent: 2, text: "// Pila actual (top -> fondo): Jirafa, Pila, Java" },
+            { type: "slot", indent: 2, answer: "System.out.println(pila.countStartingWith('J'));", traps: ["\"J\"", "pop", "push"], hint1: "Recuerda que un char usa comillas simples: 'J'.", hint2: "System.out.println(pila.countStartingWith('J'));", errorMsg: "El parámetro de `countStartingWith` es `char`, así que usa comillas simples `'J'`, no dobles `\"J\"`." },
+            { type: "slot", indent: 2, answer: "System.out.println(pila.pop());", traps: ["push", "\"Jirafa\"", "size"], hint1: "Extrae e imprime la palabra en la cima (Jirafa).", hint2: "System.out.println(pila.pop());", errorMsg: "Desapila e imprime con `System.out.println(pila.pop());`." },
+            { type: "slot", indent: 2, answer: "System.out.println(pila.pop());", traps: ["push", "null", "top"], hint1: "Vuelve a llamar a pop() para extraer la siguiente (Pila).", hint2: "System.out.println(pila.pop());", errorMsg: "Haz una segunda llamada `System.out.println(pila.pop());` para ver el orden LIFO." }
+          ],
+          puzzleDecoys: ["System.out.println(pila.countStartingWith(\"J\"));", "System.out.println(pila.push());"],
+          successMsg: "¡LIFO comprobado! Contó 2 sin destruir la pila, luego salió Jirafa y después Pila.",
+          sim: [
+            { stack: ["Jirafa", "Pila", "Java"], size: 3, currentIndex: 0, matchIndex: 0, count: 2, caption: "countStartingWith('J') → 2 (pila intacta)", logs: ["2"] },
+            { stack: ["Pila", "Java"], size: 2, extracted: "Jirafa", caption: "1º pop() → sale \"Jirafa\"", logs: ["2", "Jirafa"] },
+            { stack: ["Java"], size: 1, extracted: "Pila", caption: "2º pop() → sale \"Pila\" (orden LIFO)", logs: ["2", "Jirafa", "Pila"] }
+          ]
+        },
+        {
+          id: "c25",
+          phase: 5,
+          isFinalBoss: true,
+          file: "Main.java",
+          title: "🏆 Reto Integrador: Main.java completo",
+          desc: "Completa el programa de pruebas integral (instancia, pila vacía, rechazo null/\"\", apilado, conteo 'J' y extracción LIFO) para desbloquear tu Main.java copiable.",
+          lines: [
+            { type: "code", indent: 0, text: "package Examen_2;" },
+            { type: "code", indent: 0, text: "public class Main {" },
+            { type: "code", indent: 1, text: "public static void main(String[] args) {" },
+            { type: "slot", indent: 2, answer: "Pila_1_1 pila = new Pila_1_1();", traps: ["Node", "=="], hint1: "Instancia la pila con su constructor.", hint2: "Pila_1_1 pila = new Pila_1_1();", errorMsg: "Crea la pila con `Pila_1_1 pila = new Pila_1_1();`." },
+            { type: "slot", indent: 2, answer: "System.out.println(pila.pop());", traps: ["push", "null"], hint1: "Prueba primero pop() en la pila vacía.", hint2: "System.out.println(pila.pop());", errorMsg: "Verifica pila vacía con `System.out.println(pila.pop());`." },
+            { type: "slot", indent: 2, answer: "System.out.println(pila.push(null));", traps: ["pop", "\"null\""], hint1: "Comprueba que push(null) devuelve false.", hint2: "System.out.println(pila.push(null));", errorMsg: "Prueba el caso límite `null` con `System.out.println(pila.push(null));`." },
+            { type: "code", indent: 2, text: "System.out.println(pila.push(\"\"));" },
+            { type: "slot", indent: 2, answer: "pila.push(\"Java\");", traps: ["pop", "'Java'"], hint1: "Apila la primera palabra válida: \"Java\".", hint2: "pila.push(\"Java\");", errorMsg: "Apila \"Java\" con `pila.push(\"Java\");`." },
+            { type: "code", indent: 2, text: "pila.push(\"Pila\");" },
+            { type: "code", indent: 2, text: "pila.push(\"Jirafa\");" },
+            { type: "slot", indent: 2, answer: "System.out.println(pila.countStartingWith('J'));", traps: ["\"J\"", "pop"], hint1: "Cuenta las palabras que empiezan por el char 'J'.", hint2: "System.out.println(pila.countStartingWith('J'));", errorMsg: "Llama a `System.out.println(pila.countStartingWith('J'));` con comillas simples." },
+            { type: "slot", indent: 2, answer: "System.out.println(pila.pop());", traps: ["push", "size"], hint1: "Extrae la cima para comprobar LIFO (debe salir Jirafa).", hint2: "System.out.println(pila.pop());", errorMsg: "Desapila el primer elemento LIFO con `System.out.println(pila.pop());`." },
+            { type: "code", indent: 1, text: "}" },
+            { type: "code", indent: 0, text: "}" }
+          ],
+          puzzleDecoys: ["System.out.println(pila.countStartingWith(\"J\"));", "Node pila = new Pila_1_1();", "pila.push('Java');"],
+          successMsg: "¡RETO FINAL SUPERADO! Has desbloqueado el Main.java completo listo para Eclipse.",
+          sim: [
+            { stack: [], size: 0, caption: "Casos límite: pop()=null, push(null)=false, push(\"\")=false", logs: ["null", "false", "false"] },
+            { stack: ["Jirafa", "Pila", "Java"], size: 3, currentIndex: 0, matchIndex: 0, count: 2, caption: "Apiladas 3 palabras → countStartingWith('J') = 2", logs: ["null", "false", "false", "2"] },
+            { stack: ["Pila", "Java"], size: 2, extracted: "Jirafa", caption: "pop() extrae \"Jirafa\" (LIFO verificado)", logs: ["null", "false", "false", "2", "Jirafa"] }
+          ]
+        }
+      ];
+
+      /* =======================================================================
+         3. UTILIDADES: TOKENIZADOR JAVA, RESALTADO DE SINTAXIS, AUDIO Y STORAGE
+         ======================================================================= */
+
+      /** Escapa HTML para evitar roturas con <, >, &, " */
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      /**
+       * Descompone una línea de Java en tokens individuales exactos:
+       * ej. "String extractedWord = top.word;" -> ["String", "extractedWord", "=", "top", ".", "word", ";"]
+       */
+      function tokenizeJava(line) {
+        const regex = /"[^"]*"|'[^']*'|\[\]|==|!=|\|\||&&|\+\+|--|<=|>=|[A-Za-z_][A-Za-z0-9_]*|\d+|[(){}\[\].,;=<>!+-]/g;
+        return line.match(regex) || [];
+      }
+
+      /** Devuelve clase visual de sintaxis para una etiqueta de token en Modo Difícil */
+      function getTokenChipClass(tok) {
+        if (/^(package|public|private|protected|class|static|void|new|if|else|while|for|return|this|null|true|false)$/.test(tok)) return "chip-kw";
+        if (/^(String|int|boolean|char|Node|Pila_1_1|Main|System)$/.test(tok)) return "chip-type";
+        if (/^".*"$|^'.*'$/.test(tok)) return "chip-str";
+        if (/^\d+$/.test(tok)) return "chip-num";
+        if (/^(\[\]|==|!=|\|\||&&|\+\+|--|<=|>=|[(){}\[\].,;=<>!+-])$/.test(tok)) return "chip-op";
+        return "";
+      }
+
+      /** Resaltado de sintaxis Java seguro en un solo paso */
+      function highlightJava(code) {
+        const master = /(\/\/.*$)|("(?:\\.|[^"\\])*")|('(?:\\.|[^'\\])*')|\b(package|public|private|protected|class|static|void|new|if|else|while|for|return|this|null|true|false)\b|\b(String|int|boolean|char|Node|Pila_1_1|Main|System)\b|\b(\d+)\b|\b([A-Za-z_][A-Za-z0-9_]*)(?=\s*\()|(==|!=|\|\||&&|\+\+|--|<=|>=|[=<>!+\-*/.;,(){}\[\]])/g;
+        let out = "";
+        let lastIndex = 0;
+        let m;
+        while ((m = master.exec(code)) !== null) {
+          if (m.index > lastIndex) {
+            out += escapeHtml(code.slice(lastIndex, m.index));
+          }
+          const raw = escapeHtml(m[0]);
+          if (m[1])      out += `<span class="tok-comment">${raw}</span>`;
+          else if (m[2] || m[3]) out += `<span class="tok-str">${raw}</span>`;
+          else if (m[4]) out += `<span class="tok-kw">${raw}</span>`;
+          else if (m[5]) out += `<span class="tok-type">${raw}</span>`;
+          else if (m[6]) out += `<span class="tok-num">${raw}</span>`;
+          else if (m[7]) out += `<span class="tok-method">${raw}</span>`;
+          else if (m[8]) out += `<span class="tok-op">${raw}</span>`;
+          else           out += raw;
+          lastIndex = master.lastIndex;
+        }
+        if (lastIndex < code.length) {
+          out += escapeHtml(code.slice(lastIndex));
+        }
+        return out;
+      }
+
+      /** Barajado Fisher-Yates sin mutar el array original */
+      function shuffleArray(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = tmp;
+        }
+        return copy;
+      }
+
+      /** Acceso seguro a localStorage (evita errores en modo privado de iOS Safari) */
+      function safeGetStorage(key, fallback) {
+        try {
+          const v = localStorage.getItem(key);
+          return v !== null ? v : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function safeSetStorage(key, val) {
+        try {
+          localStorage.setItem(key, String(val));
+        } catch (e) {
+          /* ignorar en modo restringido */
+        }
+      }
+
+      /** Efectos de sonido ligeros con Web Audio API (sin archivos externos) */
+      let audioCtx = null;
+      function playTone(type) {
+        if (!state.soundOn) return;
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          if (!audioCtx) audioCtx = new Ctx();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          const now = audioCtx.currentTime;
+
+          const beep = (freq, start, dur, wave, gainVal) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = wave;
+            osc.frequency.setValueAtTime(freq, start);
+            gain.gain.setValueAtTime(gainVal, start);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(start);
+            osc.stop(start + dur);
+          };
+
+          if (type === "tap") {
+            beep(520, now, 0.055, "sine", 0.06);
+          } else if (type === "remove") {
+            beep(340, now, 0.055, "sine", 0.05);
+          } else if (type === "ok") {
+            beep(523.25, now, 0.11, "triangle", 0.1);
+            beep(659.25, now + 0.09, 0.12, "triangle", 0.1);
+            beep(783.99, now + 0.18, 0.2, "triangle", 0.11);
+          } else if (type === "err") {
+            beep(210, now, 0.14, "sawtooth", 0.07);
+            beep(165, now + 0.13, 0.18, "sawtooth", 0.07);
+          } else if (type === "hint") {
+            beep(660, now, 0.08, "sine", 0.06);
+            beep(880, now + 0.08, 0.1, "sine", 0.06);
+          }
+        } catch (e) {
+          /* silencio si el navegador bloquea audio */
+        }
+      }
+
+      /* =======================================================================
+         4. ESTADO GLOBAL DE LA APLICACIÓN
+         ======================================================================= */
+      const state = {
+        mode: "puzzle",          // "puzzle" | "hard"
+        startPhase: 1,           // 1..5
+        fontLevel: parseInt(safeGetStorage("pila_font_level", "1"), 10),
+        soundOn: safeGetStorage("pila_sound_on", "1") === "1",
+        bestScore: parseInt(safeGetStorage("pila_best_score", "0"), 10),
+
+        lives: 5,
+        score: 0,
+        streak: 0,
+        maxStreak: 0,
+        completedCount: 0,
+
+        queue: [],               // Retos ordenados por fase y aleatorios dentro de cada fase
+        currentIdx: 0,
+        hintsLeft: 2,
+        activeSlot: 0,
+
+        // Estado específico de Modo Puzle
+        puzzleBank: [],          // [{ id, text, used }]
+        puzzlePlaced: [],        // [null | { id, text }]
+
+        // Estado específico de Modo Difícil
+        hardBanks: [],           // [[{ id, text, used }]] por hueco
+        hardPlaced: [],          // [[{ id, text }]] por hueco
+        hardTokenMarks: {},      // { slotIndex: ["ok"|"err"] }
+
+        errorSlots: new Set(),
+        simTimers: [],
+        victoryTab: "main",
+        viewingReferenceOnly: false
+      };
+
+      /* =======================================================================
+         5. REFERENCIAS AL DOM
+         ======================================================================= */
+      const el = {
+        startScreen: document.getElementById("startScreen"),
+        gameScreen: document.getElementById("gameScreen"),
+        modeCardPuzzle: document.getElementById("modeCardPuzzle"),
+        modeCardHard: document.getElementById("modeCardHard"),
+        phasePicker: document.getElementById("phasePicker"),
+        btnStartGame: document.getElementById("btnStartGame"),
+        btnViewReference: document.getElementById("btnViewReference"),
+        startBestScore: document.getElementById("startBestScore"),
+
+        btnHome: document.getElementById("btnHome"),
+        btnToggleMode: document.getElementById("btnToggleMode"),
+        btnSound: document.getElementById("btnSound"),
+        hudHearts: document.getElementById("hudHearts"),
+        hudProgress: document.getElementById("hudProgress"),
+        hudStreak: document.getElementById("hudStreak"),
+        hudScore: document.getElementById("hudScore"),
+        progressFill: document.getElementById("progressFill"),
+
+        workspace: document.getElementById("workspace"),
+        phaseBadge: document.getElementById("phaseBadge"),
+        challengeTitle: document.getElementById("challengeTitle"),
+        challengeDesc: document.getElementById("challengeDesc"),
+        fileTabName: document.getElementById("fileTabName"),
+        modeHintBadge: document.getElementById("modeHintBadge"),
+        codeEditor: document.getElementById("codeEditor"),
+        feedbackBox: document.getElementById("feedbackBox"),
+
+        hardToolbar: document.getElementById("hardToolbar"),
+        slotNavWrap: document.getElementById("slotNavWrap"),
+        slotNavLabel: document.getElementById("slotNavLabel"),
+        btnPrevSlot: document.getElementById("btnPrevSlot"),
+        btnNextSlot: document.getElementById("btnNextSlot"),
+        btnUndoToken: document.getElementById("btnUndoToken"),
+        btnClearSlot: document.getElementById("btnClearSlot"),
+        bankTitle: document.getElementById("bankTitle"),
+        bankSubHint: document.getElementById("bankSubHint"),
+        bankContainer: document.getElementById("bankContainer"),
+        btnHint: document.getElementById("btnHint"),
+        btnCompile: document.getElementById("btnCompile"),
+
+        successModal: document.getElementById("successModal"),
+        successTitle: document.getElementById("successTitle"),
+        successSubtitle: document.getElementById("successSubtitle"),
+        successPoints: document.getElementById("successPoints"),
+        simStatusBar: document.getElementById("simStatusBar"),
+        simStackWrap: document.getElementById("simStackWrap"),
+        simCaption: document.getElementById("simCaption"),
+        simConsole: document.getElementById("simConsole"),
+        btnReplaySim: document.getElementById("btnReplaySim"),
+        btnNextChallenge: document.getElementById("btnNextChallenge"),
+
+        gameOverModal: document.getElementById("gameOverModal"),
+        goStats: document.getElementById("goStats"),
+        btnRetryPhase: document.getElementById("btnRetryPhase"),
+        btnGoHome: document.getElementById("btnGoHome"),
+
+        victoryModal: document.getElementById("victoryModal"),
+        victoryHeading: document.getElementById("victoryHeading"),
+        victorySubtitle: document.getElementById("victorySubtitle"),
+        victoryStats: document.getElementById("victoryStats"),
+        victoryTabMain: document.getElementById("victoryTabMain"),
+        victoryTabPila: document.getElementById("victoryTabPila"),
+        victoryCodePre: document.getElementById("victoryCodePre"),
+        btnCopyCode: document.getElementById("btnCopyCode"),
+        btnCloseVictory: document.getElementById("btnCloseVictory")
+      };
+
+      /* =======================================================================
+         6. CONTROL DE TAMAÑO DE FUENTE PERSISTENTE (A- / A / A+ / A++)
+         ======================================================================= */
+      function applyFontLevel(level) {
+        const clamped = Math.max(0, Math.min(3, isNaN(level) ? 1 : level));
+        state.fontLevel = clamped;
+        document.documentElement.setAttribute("data-font", String(clamped));
+        safeSetStorage("pila_font_level", clamped);
+        document.querySelectorAll(".font-btn").forEach((btn) => {
+          btn.classList.toggle("active", parseInt(btn.dataset.level, 10) === clamped);
+        });
+      }
+
+      document.querySelectorAll("[data-font-controls]").forEach((group) => {
+        group.addEventListener("click", (ev) => {
+          const btn = ev.target.closest(".font-btn");
+          if (!btn) return;
+          playTone("tap");
+          applyFontLevel(parseInt(btn.dataset.level, 10));
+        });
+      });
+
+      /* =======================================================================
+         7. PANTALLA DE INICIO Y CONSTRUCCIÓN DE COLA ALEATORIA POR FASE
+         ======================================================================= */
+      function renderStartScreen() {
+        el.modeCardPuzzle.className = "mode-card" + (state.mode === "puzzle" ? " active-puzzle" : "");
+        el.modeCardHard.className = "mode-card" + (state.mode === "hard" ? " active-hard" : "");
+
+        el.phasePicker.innerHTML = PHASES.map((p) => {
+          const count = CHALLENGES.filter((c) => c.phase === p.id).length;
+          const selected = state.startPhase === p.id ? " selected" : "";
+          const badge = p.id === 1 ? `${count} retos · Completo` : `${count} retos`;
+          return `
+            <button type="button" class="phase-option${selected}" data-phase="${p.id}">
+              <span class="phase-opt-left">
+                <span class="phase-opt-title">${escapeHtml(p.name)}</span>
+                <span class="phase-opt-sub">${escapeHtml(p.sub)}</span>
+              </span>
+              <span class="phase-tag">${badge}</span>
+            </button>
+          `;
+        }).join("");
+
+        el.startBestScore.textContent = state.bestScore > 0
+          ? `🏅 Mejor puntuación guardada: ${state.bestScore} pts`
+          : "Consejo: cambia entre Modo Puzle y Modo Difícil en cualquier momento.";
+      }
+
+      /** Genera la lista de retos desde startPhase hasta la Fase 5, aleatorizando dentro de cada fase */
+      function buildQueue(fromPhase) {
+        const list = [];
+        for (let p = fromPhase; p <= 5; p++) {
+          const phaseItems = CHALLENGES.filter((c) => c.phase === p);
+          const boss = phaseItems.find((c) => c.isFinalBoss);
+          const normals = phaseItems.filter((c) => !c.isFinalBoss);
+          list.push(...shuffleArray(normals));
+          if (boss) list.push(boss); // El reto integrador final siempre cierra la Fase 5
+        }
+        return list;
+      }
+
+      function startGame(fromPhase) {
+        state.lives = 5;
+        state.score = 0;
+        state.streak = 0;
+        state.maxStreak = 0;
+        state.completedCount = 0;
+        state.queue = buildQueue(fromPhase);
+        state.currentIdx = 0;
+
+        el.startScreen.classList.add("hidden");
+        el.gameScreen.classList.remove("hidden");
+        hideAllModals();
+        loadChallenge(0);
+      }
+
+      function getCurrentChallenge() {
+        return state.queue[state.currentIdx];
+      }
+
+      function getChallengeSlots(ch) {
+        return ch.lines.filter((l) => l.type === "slot");
+      }
+
+      /* =======================================================================
+         8. CARGA Y RENDERIZADO DE CADA RETO (PUZLE Y DIFÍCIL)
+         ======================================================================= */
+      function loadChallenge(idx) {
+        state.currentIdx = idx;
+        const ch = getCurrentChallenge();
+        const slots = getChallengeSlots(ch);
+
+        state.hintsLeft = 2;
+        state.activeSlot = 0;
+        state.errorSlots = new Set();
+        state.hardTokenMarks = {};
+
+        // 1. Preparar banco de bloques (Modo Puzle) con IDs únicos por pieza
+        const rawBlocks = slots.map((s) => s.answer).concat(ch.puzzleDecoys || []);
+        state.puzzleBank = shuffleArray(rawBlocks).map((text, i) => ({
+          id: i,
+          text,
+          used: false
+        }));
+        state.puzzlePlaced = slots.map(() => null);
+
+        // 2. Preparar banco de tokens individuales por cada línea (Modo Difícil)
+        state.hardBanks = slots.map((s) => {
+          const exactTokens = tokenizeJava(s.answer);
+          const traps = Array.isArray(s.traps) ? s.traps : [];
+          return shuffleArray(exactTokens.concat(traps)).map((text, i) => ({
+            id: i,
+            text,
+            used: false
+          }));
+        });
+        state.hardPlaced = slots.map(() => []);
+
+        hideFeedback();
+        renderAllGameUI();
+        el.workspace.scrollTop = 0;
+      }
+
+      function renderAllGameUI() {
+        renderHUD();
+        renderChallengeHeader();
+        renderCodeEditor();
+        renderBankArea();
+      }
+
+      function renderHUD() {
+        const ch = getCurrentChallenge();
+        const total = state.queue.length;
+        const currentNum = state.currentIdx + 1;
+
+        // Botón de modo en cabecera
+        if (state.mode === "puzzle") {
+          el.btnToggleMode.className = "mode-switch-pill";
+          el.btnToggleMode.textContent = "🧩 Puzle";
+        } else {
+          el.btnToggleMode.className = "mode-switch-pill hard";
+          el.btnToggleMode.textContent = "🔥 Difícil";
+        }
+
+        el.btnSound.textContent = state.soundOn ? "🔊" : "🔇";
+
+        // Vidas
+        let hearts = "";
+        for (let i = 0; i < 5; i++) {
+          hearts += i < state.lives ? "❤️" : "🖤";
+        }
+        el.hudHearts.textContent = hearts;
+
+        // Progreso, racha y puntos
+        el.hudProgress.textContent = `Reto ${currentNum} / ${total}`;
+        el.hudStreak.textContent = `🔥 ${state.streak}`;
+        el.hudScore.textContent = `⭐ ${state.score}`;
+
+        const pct = Math.max(4, Math.round((state.completedCount / total) * 100));
+        el.progressFill.style.width = pct + "%";
+
+        // Botón pista
+        el.btnHint.textContent = `💡 Pista (${state.hintsLeft})`;
+        el.btnHint.disabled = state.hintsLeft <= 0;
+
+        // Etiqueta de fase
+        const phaseInfo = PHASES.find((p) => p.id === ch.phase);
+        el.phaseBadge.textContent = phaseInfo ? phaseInfo.name : `Fase ${ch.phase}`;
+      }
+
+      function renderChallengeHeader() {
+        const ch = getCurrentChallenge();
+        el.challengeTitle.textContent = ch.title;
+        el.challengeDesc.textContent = ch.desc;
+        el.fileTabName.textContent = `☕ ${ch.file}`;
+        el.modeHintBadge.textContent = state.mode === "puzzle"
+          ? "Toca un bloque"
+          : "Construye token a token";
+      }
+
+      function renderCodeEditor() {
+        const ch = getCurrentChallenge();
+        let slotIdx = 0;
+        let html = "";
+
+        ch.lines.forEach((line, lineNumber) => {
+          const indentPx = (line.indent || 0) * 14;
+          const num = lineNumber + 1;
+
+          if (line.type === "code") {
+            const rendered = line.text === "" ? "&nbsp;" : highlightJava(line.text);
+            html += `
+              <div class="code-row">
+                <span class="line-num">${num}</span>
+                <div class="code-content" style="padding-left:${indentPx}px">${rendered}</div>
+              </div>
+            `;
+          } else {
+            const sIdx = slotIdx++;
+            const isActive = state.activeSlot === sIdx;
+            const isErr = state.errorSlots.has(sIdx);
+            let slotClasses = "slot-box";
+            if (isActive) slotClasses += " active" + (state.mode === "hard" ? " hard-mode" : "");
+            if (isErr) slotClasses += " error";
+
+            let inner = "";
+            if (state.mode === "puzzle") {
+              const placed = state.puzzlePlaced[sIdx];
+              if (placed) {
+                slotClasses += " filled";
+                inner = `<span class="placed-line-text">${highlightJava(placed.text)}</span>`;
+              } else {
+                inner = `<span class="slot-placeholder">Hueco ${sIdx + 1}: toca un bloque abajo...</span>`;
+              }
+            } else {
+              const tokens = state.hardPlaced[sIdx];
+              const marks = state.hardTokenMarks[sIdx] || [];
+              if (tokens.length > 0) {
+                slotClasses += " filled";
+                inner = tokens.map((t, tPos) => {
+                  const markCls = marks[tPos] === "ok"
+                    ? " tok-mark-ok"
+                    : (marks[tPos] === "err" ? " tok-mark-err" : "");
+                  const chipSyn = getTokenChipClass(t.text);
+                  return `<span class="placed-token ${chipSyn}${markCls}" data-remove-token="${sIdx}:${tPos}">${escapeHtml(t.text)}</span>`;
+                }).join("");
+              } else {
+                inner = `<span class="slot-placeholder">${isActive ? "▶ Línea activa: toca etiquetas abajo..." : `Toca aquí para editar línea ${sIdx + 1}`}</span>`;
+              }
+            }
+
+            html += `
+              <div class="code-row">
+                <span class="line-num">${num}</span>
+                <div style="flex:1;min-width:0;padding-left:${indentPx}px;display:flex;">
+                  <div class="${slotClasses}" data-slot-index="${sIdx}">${inner}</div>
+                </div>
+              </div>
+            `;
+          }
+        });
+
+        el.codeEditor.innerHTML = html;
+      }
+
+      function renderBankArea() {
+        const ch = getCurrentChallenge();
+        const slots = getChallengeSlots(ch);
+
+        if (state.mode === "puzzle") {
+          el.hardToolbar.classList.add("hidden");
+          el.bankTitle.textContent = "🧩 Bloques de código";
+          el.bankSubHint.textContent = "Toca para colocar · Toca arriba para devolver";
+          el.bankContainer.className = "puzzle-bank";
+          el.bankContainer.innerHTML = state.puzzleBank.map((item) => `
+            <button type="button" class="puzzle-block${item.used ? " used" : ""}" data-puzzle-id="${item.id}">
+              ${highlightJava(item.text)}
+            </button>
+          `).join("");
+        } else {
+          el.hardToolbar.classList.remove("hidden");
+          el.slotNavWrap.classList.toggle("hidden", slots.length <= 1);
+          el.slotNavLabel.textContent = `Línea ${state.activeSlot + 1} / ${slots.length}`;
+          el.btnPrevSlot.disabled = state.activeSlot <= 0;
+          el.btnNextSlot.disabled = state.activeSlot >= slots.length - 1;
+
+          el.bankTitle.textContent = `🔥 Tokens — Línea ${state.activeSlot + 1}`;
+          el.bankSubHint.textContent = "Toca etiqueta para añadir";
+          el.bankContainer.className = "token-bank";
+
+          const bank = state.hardBanks[state.activeSlot] || [];
+          el.bankContainer.innerHTML = bank.map((tok) => {
+            const synCls = getTokenChipClass(tok.text);
+            return `
+              <button type="button" class="token-chip ${synCls}${tok.used ? " used" : ""}" data-token-id="${tok.id}">
+                ${escapeHtml(tok.text)}
+              </button>
+            `;
+          }).join("");
+        }
+      }
+
+      /* =======================================================================
+         9. INTERACCIÓN TÁCTIL (SIN DRAG-AND-DROP PARA SAFARI MÓVIL)
+         ======================================================================= */
+
+      /** Limpia marcas de error de un hueco al editarlo */
+      function clearSlotError(sIdx) {
+        state.errorSlots.delete(sIdx);
+        delete state.hardTokenMarks[sIdx];
+      }
+
+      /** Busca el siguiente hueco vacío (o devuelve el actual) */
+      function findNextEmptyPuzzleSlot() {
+        if (state.puzzlePlaced[state.activeSlot] === null) return state.activeSlot;
+        const firstEmpty = state.puzzlePlaced.findIndex((x) => x === null);
+        return firstEmpty !== -1 ? firstEmpty : state.activeSlot;
+      }
+
+      /** Clic en el banco inferior (bloques o tokens) */
+      el.bankContainer.addEventListener("click", (ev) => {
+        if (state.mode === "puzzle") {
+          const btn = ev.target.closest("[data-puzzle-id]");
+          if (!btn) return;
+          const id = parseInt(btn.dataset.puzzleId, 10);
+          const item = state.puzzleBank.find((b) => b.id === id);
+          if (!item || item.used) return;
+
+          const targetSlot = findNextEmptyPuzzleSlot();
+          // Si el hueco activo ya tenía pieza, la devolvemos al banco
+          const prev = state.puzzlePlaced[targetSlot];
+          if (prev) {
+            const prevBank = state.puzzleBank.find((b) => b.id === prev.id);
+            if (prevBank) prevBank.used = false;
+          }
+
+          item.used = true;
+          state.puzzlePlaced[targetSlot] = { id: item.id, text: item.text };
+          clearSlotError(targetSlot);
+          playTone("tap");
+
+          // Avanzar foco automáticamente al siguiente hueco libre
+          const nextFree = state.puzzlePlaced.findIndex((x) => x === null);
+          if (nextFree !== -1) state.activeSlot = nextFree;
+
+          hideFeedback();
+          renderCodeEditor();
+          renderBankArea();
+        } else {
+          const btn = ev.target.closest("[data-token-id]");
+          if (!btn) return;
+          const id = parseInt(btn.dataset.tokenId, 10);
+          const bank = state.hardBanks[state.activeSlot];
+          const tok = bank.find((t) => t.id === id);
+          if (!tok || tok.used) return;
+
+          tok.used = true;
+          state.hardPlaced[state.activeSlot].push({ id: tok.id, text: tok.text });
+          clearSlotError(state.activeSlot);
+          playTone("tap");
+          hideFeedback();
+          renderCodeEditor();
+          renderBankArea();
+        }
+      });
+
+      /** Clic en los huecos o tokens colocados dentro del editor IDE */
+      el.codeEditor.addEventListener("click", (ev) => {
+        // En Modo Difícil: tocar un token colocado lo devuelve al banco
+        if (state.mode === "hard") {
+          const tokEl = ev.target.closest("[data-remove-token]");
+          if (tokEl) {
+            const [sIdxStr, tPosStr] = tokEl.dataset.removeToken.split(":");
+            const sIdx = parseInt(sIdxStr, 10);
+            const tPos = parseInt(tPosStr, 10);
+            state.activeSlot = sIdx;
+            const removed = state.hardPlaced[sIdx].splice(tPos, 1)[0];
+            if (removed) {
+              const bankTok = state.hardBanks[sIdx].find((t) => t.id === removed.id);
+              if (bankTok) bankTok.used = false;
+              clearSlotError(sIdx);
+              playTone("remove");
+            }
+            renderCodeEditor();
+            renderBankArea();
+            return;
+          }
+        }
+
+        const slotEl = ev.target.closest("[data-slot-index]");
+        if (!slotEl) return;
+        const sIdx = parseInt(slotEl.dataset.slotIndex, 10);
+
+        if (state.mode === "puzzle") {
+          // Si tiene una pieza colocada, tocarla la devuelve al banco
+          const placed = state.puzzlePlaced[sIdx];
+          if (placed) {
+            const bankItem = state.puzzleBank.find((b) => b.id === placed.id);
+            if (bankItem) bankItem.used = false;
+            state.puzzlePlaced[sIdx] = null;
+            state.activeSlot = sIdx;
+            clearSlotError(sIdx);
+            playTone("remove");
+            renderCodeEditor();
+            renderBankArea();
+          } else {
+            state.activeSlot = sIdx;
+            playTone("tap");
+            renderCodeEditor();
+          }
+        } else {
+          state.activeSlot = sIdx;
+          playTone("tap");
+          renderCodeEditor();
+          renderBankArea();
+        }
+      });
+
+      /* Botones de barra de herramientas en Modo Difícil */
+      el.btnUndoToken.addEventListener("click", () => {
+        if (state.mode !== "hard") return;
+        const placed = state.hardPlaced[state.activeSlot];
+        if (!placed || placed.length === 0) return;
+        const last = placed.pop();
+        const bankTok = state.hardBanks[state.activeSlot].find((t) => t.id === last.id);
+        if (bankTok) bankTok.used = false;
+        clearSlotError(state.activeSlot);
+        playTone("remove");
+        renderCodeEditor();
+        renderBankArea();
+      });
+
+      el.btnClearSlot.addEventListener("click", () => {
+        if (state.mode !== "hard") return;
+        const placed = state.hardPlaced[state.activeSlot];
+        if (!placed || placed.length === 0) return;
+        placed.forEach((p) => {
+          const bankTok = state.hardBanks[state.activeSlot].find((t) => t.id === p.id);
+          if (bankTok) bankTok.used = false;
+        });
+        state.hardPlaced[state.activeSlot] = [];
+        clearSlotError(state.activeSlot);
+        playTone("remove");
+        renderCodeEditor();
+        renderBankArea();
+      });
+
+      el.btnPrevSlot.addEventListener("click", () => {
+        if (state.activeSlot > 0) {
+          state.activeSlot--;
+          playTone("tap");
+          renderCodeEditor();
+          renderBankArea();
+        }
+      });
+
+      el.btnNextSlot.addEventListener("click", () => {
+        const totalSlots = getChallengeSlots(getCurrentChallenge()).length;
+        if (state.activeSlot < totalSlots - 1) {
+          state.activeSlot++;
+          playTone("tap");
+          renderCodeEditor();
+          renderBankArea();
+        }
+      });
+
+      /* =======================================================================
+         10. VALIDACIÓN, DETECCIÓN INTELIGENTE DE ERRORES, VIDAS Y PISTAS
+         ======================================================================= */
+      function showFeedback(type, htmlContent) {
+        const icon = type === "error" ? "❌" : (type === "hint" ? "💡" : "ℹ️");
+        el.feedbackBox.className = `feedback-box ${type}`;
+        el.feedbackBox.innerHTML = `<span style="font-size:15px;line-height:1.2;">${icon}</span><div>${htmlContent}</div>`;
+        el.feedbackBox.classList.remove("hidden");
+        // Desplazar suavemente para que el usuario siempre vea el feedback
+        requestAnimationFrame(() => {
+          el.workspace.scrollTop = el.workspace.scrollHeight;
+        });
+      }
+
+      function hideFeedback() {
+        el.feedbackBox.classList.add("hidden");
+        el.feedbackBox.innerHTML = "";
+      }
+
+      /** Detecta errores pedagógicos concretos para dar una pista específica en español */
+      function buildSmartDiagnostic(slotDef, userText, allUserTexts) {
+        const exp = slotDef.answer;
+        const joinedAll = allUserTexts.join(" ");
+
+        // Error 1: word.isEmpty() antes que word == null
+        if (exp.includes("word == null || word.isEmpty()") && userText.includes("isEmpty") && userText.indexOf("isEmpty") < userText.indexOf("null")) {
+          return "Primero hay que comprobar <code>word == null</code> antes de <code>word.isEmpty()</code> para evitar un <code>NullPointerException</code>.";
+        }
+        // Error 2: && en lugar de ||
+        if (exp.includes("||") && userText.includes("&&")) {
+          return "Usa <code>||</code> (OR lógico), no <code>&amp;&amp;</code>: una palabra no puede ser <code>null</code> y vacía al mismo tiempo.";
+        }
+        // Error 3: mover top = top.next antes de guardar top.word
+        if (
+          exp === "String extractedWord = top.word;" &&
+          (userText.includes("top = top.next") || joinedAll.indexOf("top = top.next") < joinedAll.indexOf("top.word"))
+        ) {
+          return "¡Cuidado! Guarda <code>top.word</code> en <code>extractedWord</code> antes de mover <code>top = top.next</code>, si no perderás el dato.";
+        }
+        // Error 4: comillas dobles en vez de simples para char
+        if (exp.includes("'J'") && userText.includes('"J"')) {
+          return "El método recibe un <code>char</code>: usa comillas simples <code>'J'</code> en lugar de dobles <code>\"J\"</code>.";
+        }
+        // Error 5: mover top durante el recorrido
+        if (exp.includes("current") && userText.includes("top = top.next")) {
+          return "¡No muevas <code>top</code> dentro de <code>countStartingWith</code>! Destruirías la pila; usa <code>current = current.next;</code>.";
+        }
+        // Error 6: charAt(1) en vez de charAt(0)
+        if (exp.includes("charAt(0)") && userText.includes("charAt(1)")) {
+          return "En Java las cadenas empiezan en el índice 0: la inicial se obtiene con <code>charAt(0)</code>.";
+        }
+        return slotDef.errorMsg;
+      }
+
+      function compileAndValidate() {
+        const ch = getCurrentChallenge();
+        const slots = getChallengeSlots(ch);
+
+        // 1. Comprobar que no haya huecos sin rellenar (no quita vida, avisa suavemente)
+        if (state.mode === "puzzle") {
+          const emptyIdx = state.puzzlePlaced.findIndex((p) => p === null);
+          if (emptyIdx !== -1) {
+            state.activeSlot = emptyIdx;
+            playTone("tap");
+            renderCodeEditor();
+            showFeedback("info", `Aún falta rellenar el <strong>Hueco ${emptyIdx + 1}</strong> antes de compilar.`);
+            return;
+          }
+        } else {
+          const emptyIdx = state.hardPlaced.findIndex((arr) => arr.length === 0);
+          if (emptyIdx !== -1) {
+            state.activeSlot = emptyIdx;
+            playTone("tap");
+            renderCodeEditor();
+            renderBankArea();
+            showFeedback("info", `Aún falta construir la <strong>Línea ${emptyIdx + 1}</strong> antes de compilar.`);
+            return;
+          }
+        }
+
+        // 2. Validar cada hueco
+        state.errorSlots = new Set();
+        state.hardTokenMarks = {};
+        const userTexts = [];
+        let firstErrorSlot = -1;
+        let firstDetailMsg = "";
+
+        if (state.mode === "puzzle") {
+          slots.forEach((s, i) => userTexts.push(state.puzzlePlaced[i].text.trim()));
+          slots.forEach((s, i) => {
+            if (userTexts[i] !== s.answer.trim()) {
+              state.errorSlots.add(i);
+              if (firstErrorSlot === -1) {
+                firstErrorSlot = i;
+                firstDetailMsg = buildSmartDiagnostic(s, userTexts[i], userTexts);
+              }
+            }
+          });
+        } else {
+          slots.forEach((s, i) => userTexts.push(state.hardPlaced[i].map((t) => t.text).join(" ")));
+          slots.forEach((s, i) => {
+            const expectedTokens = tokenizeJava(s.answer);
+            const actualTokens = state.hardPlaced[i].map((t) => t.text);
+            const marks = actualTokens.map((tok, pos) => (tok === expectedTokens[pos] ? "ok" : "err"));
+            state.hardTokenMarks[i] = marks;
+
+            const exactMatch =
+              actualTokens.length === expectedTokens.length &&
+              actualTokens.every((tok, pos) => tok === expectedTokens[pos]);
+
+            if (!exactMatch) {
+              state.errorSlots.add(i);
+              if (firstErrorSlot === -1) {
+                firstErrorSlot = i;
+                const badPos = marks.indexOf("err");
+                const diag = buildSmartDiagnostic(s, actualTokens.join(" "), userTexts);
+                if (badPos !== -1) {
+                  firstDetailMsg = `<strong>Línea ${i + 1}, token #${badPos + 1} (<code>${escapeHtml(actualTokens[badPos])}</code>):</strong> ${diag}`;
+                } else {
+                  firstDetailMsg = `<strong>Línea ${i + 1} incompleta:</strong> faltan tokens al final. ${diag}`;
+                }
+              }
+            }
+          });
+        }
+
+        // 3. Resultado de compilación
+        if (state.errorSlots.size === 0) {
+          handleSuccess();
+        } else {
+          handleFailure(firstErrorSlot, firstDetailMsg);
+        }
+      }
+
+      function handleFailure(firstErrorSlot, detailMsg) {
+        state.lives = Math.max(0, state.lives - 1);
+        state.streak = 0;
+        state.activeSlot = firstErrorSlot;
+        playTone("err");
+
+        renderHUD();
+        renderCodeEditor();
+        renderBankArea();
+
+        el.hudHearts.classList.remove("shake");
+        void el.hudHearts.offsetWidth;
+        el.hudHearts.classList.add("shake");
+
+        showFeedback("error", `${detailMsg} <br><small>Te quedan <strong>${state.lives}</strong> vida(s).</small>`);
+
+        if (state.lives <= 0) {
+          setTimeout(openGameOverModal, 420);
+        }
+      }
+
+      function handleSuccess() {
+        const ch = getCurrentChallenge();
+        state.completedCount++;
+        state.streak++;
+        if (state.streak > state.maxStreak) state.maxStreak = state.streak;
+
+        const basePts = state.mode === "hard" ? 150 : 100;
+        const streakBonus = (state.streak - 1) * 20;
+        const gained = basePts + streakBonus;
+        state.score += gained;
+
+        if (state.score > state.bestScore) {
+          state.bestScore = state.score;
+          safeSetStorage("pila_best_score", state.bestScore);
+        }
+
+        playTone("ok");
+        renderHUD();
+        openSuccessModal(ch, gained);
+      }
+
+      /** Sistema de 2 pistas gratis por reto (sin quitar vida) */
+      function useHint() {
+        if (state.hintsLeft <= 0) return;
+        const ch = getCurrentChallenge();
+        const slots = getChallengeSlots(ch);
+
+        // Elegir el primer hueco incorrecto o incompleto
+        let targetIdx = state.activeSlot;
+        if (state.mode === "puzzle") {
+          const badOrEmpty = slots.findIndex((s, i) => !state.puzzlePlaced[i] || state.puzzlePlaced[i].text.trim() !== s.answer.trim());
+          if (badOrEmpty !== -1) targetIdx = badOrEmpty;
+        } else {
+          const badOrEmpty = slots.findIndex((s, i) => {
+            const exp = tokenizeJava(s.answer);
+            const act = state.hardPlaced[i].map((t) => t.text);
+            return act.length !== exp.length || !act.every((t, k) => t === exp[k]);
+          });
+          if (badOrEmpty !== -1) targetIdx = badOrEmpty;
+        }
+
+        state.activeSlot = targetIdx;
+        const slotDef = slots[targetIdx];
+        const isFirstHint = state.hintsLeft === 2;
+        state.hintsLeft--;
+        playTone("hint");
+        renderHUD();
+        renderCodeEditor();
+        renderBankArea();
+
+        if (isFirstHint) {
+          showFeedback("hint", `<strong>Pista 1 (Línea ${targetIdx + 1}):</strong> ${escapeHtml(slotDef.hint1)}`);
+        } else {
+          if (state.mode === "hard") {
+            const toks = tokenizeJava(slotDef.answer);
+            const preview = toks.slice(0, Math.min(4, toks.length)).map((t) => `<code>${escapeHtml(t)}</code>`).join(" ");
+            showFeedback("hint", `<strong>Pista 2 (Línea ${targetIdx + 1}):</strong> ${escapeHtml(slotDef.hint2)}<br>Inicio de tokens: ${preview} ... (${toks.length} tokens en total)`);
+          } else {
+            showFeedback("hint", `<strong>Pista 2 (Hueco ${targetIdx + 1}):</strong> <code>${escapeHtml(slotDef.hint2)}</code>`);
+          }
+        }
+      }
+
+      /* =======================================================================
+         11. SIMULACIÓN VISUAL LIFO Y MODALES
+         ======================================================================= */
+      function clearSimTimers() {
+        state.simTimers.forEach((id) => clearTimeout(id));
+        state.simTimers = [];
+      }
+
+      function renderSimFrame(frame) {
+        // Barra de variables internas
+        const chips = [`<span class="sim-stat-chip">size: <strong>${frame.size}</strong></span>`];
+        chips.push(`<span class="sim-stat-chip">top: <strong>${frame.stack.length > 0 ? '"' + escapeHtml(frame.stack[0]) + '"' : "null"}</strong></span>`);
+        if (frame.extracted !== undefined) {
+          chips.push(`<span class="sim-stat-chip highlight">extractedWord: <strong>"${escapeHtml(frame.extracted)}"</strong></span>`);
+        }
+        if (frame.count !== undefined) {
+          chips.push(`<span class="sim-stat-chip highlight">count: <strong>${frame.count}</strong></span>`);
+        }
+        el.simStatusBar.innerHTML = chips.join("");
+
+        // Dibujo de la pila de nodos LIFO
+        if (!frame.stack || frame.stack.length === 0) {
+          el.simStackWrap.innerHTML = `<div class="sim-empty">top ──▶ null (Pila vacía)</div>`;
+        } else {
+          el.simStackWrap.innerHTML = frame.stack.map((word, idx) => {
+            const isTop = idx === 0;
+            const isCurrent = frame.currentIndex === idx;
+            const isMatch = frame.matchIndex === idx;
+            const nextLabel = idx < frame.stack.length - 1 ? "next ↓" : "null";
+
+            let ptrs = "";
+            if (isTop) ptrs += `<span class="ptr-top">top ▶</span>`;
+            if (isCurrent) ptrs += `<span class="ptr-current">curr ▶</span>`;
+
+            const boxCls = "sim-node-box" + (isTop ? " is-top" : "") + (isMatch ? " is-match" : "");
+            return `
+              <div class="sim-node-row">
+                <div class="sim-pointer-col">${ptrs}</div>
+                <div class="${boxCls}">
+                  <div class="sim-node-word">"${escapeHtml(word)}"</div>
+                  <div class="sim-node-next">${nextLabel}</div>
+                </div>
+              </div>
+            `;
+          }).join("");
+        }
+
+        el.simCaption.textContent = frame.caption || "";
+        el.simConsole.innerHTML = (frame.logs || [])
+          .map((line) => `<div class="sim-console-line">&gt; ${escapeHtml(line)}</div>`)
+          .join("");
+      }
+
+      function playSimulation(frames) {
+        clearSimTimers();
+        if (!frames || frames.length === 0) return;
+        renderSimFrame(frames[0]);
+        for (let i = 1; i < frames.length; i++) {
+          const id = setTimeout(() => renderSimFrame(frames[i]), i * 750);
+          state.simTimers.push(id);
+        }
+      }
+
+      function openSuccessModal(ch, gainedPts) {
+        el.successTitle.textContent = ch.isFinalBoss ? "🏆 ¡Reto Integrador Completado!" : "✅ ¡Compilación exitosa!";
+        el.successSubtitle.textContent = ch.successMsg;
+        el.successPoints.textContent = `+${gainedPts} pts`;
+
+        const isLast = state.currentIdx >= state.queue.length - 1;
+        el.btnNextChallenge.textContent = isLast ? "🎁 Desbloquear Main.java completo →" : "Siguiente reto →";
+
+        el.successModal.classList.remove("hidden");
+        playSimulation(ch.sim);
+      }
+
+      function openGameOverModal() {
+        clearSimTimers();
+        el.goStats.innerHTML = `
+          <div class="stat-card"><div class="stat-val">${state.score}</div><div class="stat-lbl">Puntos</div></div>
+          <div class="stat-card"><div class="stat-val">${state.completedCount}</div><div class="stat-lbl">Superados</div></div>
+          <div class="stat-card"><div class="stat-val">🔥 ${state.maxStreak}</div><div class="stat-lbl">Mejor racha</div></div>
+        `;
+        el.gameOverModal.classList.remove("hidden");
+      }
+
+      function openVictoryModal(referenceOnly) {
+        clearSimTimers();
+        state.viewingReferenceOnly = !!referenceOnly;
+        state.victoryTab = "main";
+
+        if (referenceOnly) {
+          el.victoryHeading.textContent = "📘 Código completo de referencia";
+          el.victorySubtitle.innerHTML = "Consulta o copia <code>Main.java</code> y <code>Pila_1_1.java</code> listos para probar en Eclipse.";
+          el.victoryStats.classList.add("hidden");
+          el.btnCloseVictory.textContent = "✕ Cerrar visor";
+        } else {
+          el.victoryHeading.textContent = "🏆 ¡Dominas Pila_1_1!";
+          el.victorySubtitle.innerHTML = "Has completado la campaña y desbloqueado <code>Main.java</code> con pruebas de casos límite (pila vacía, <code>null</code>, <code>\"\"</code>, conteo por inicial y orden LIFO).";
+          el.victoryStats.classList.remove("hidden");
+          el.victoryStats.innerHTML = `
+            <div class="stat-card"><div class="stat-val">${state.score}</div><div class="stat-lbl">Puntos</div></div>
+            <div class="stat-card"><div class="stat-val">${state.completedCount}/${state.queue.length}</div><div class="stat-lbl">Retos</div></div>
+            <div class="stat-card"><div class="stat-val">🔥 ${state.maxStreak}</div><div class="stat-lbl">Racha máx.</div></div>
+          `;
+          el.btnCloseVictory.textContent = "🏠 Volver al inicio / Nueva partida";
+        }
+
+        renderVictoryCodeTab();
+        el.victoryModal.classList.remove("hidden");
+      }
+
+      function renderVictoryCodeTab() {
+        const isMain = state.victoryTab === "main";
+        el.victoryTabMain.classList.toggle("active", isMain);
+        el.victoryTabPila.classList.toggle("active", !isMain);
+        const raw = isMain ? FULL_MAIN_JAVA : FULL_PILA_JAVA;
+        el.victoryCodePre.innerHTML = highlightJava(raw);
+        el.btnCopyCode.textContent = isMain ? "📋 Copiar Main.java" : "📋 Copiar Pila_1_1.java";
+      }
+
+      function hideAllModals() {
+        clearSimTimers();
+        el.successModal.classList.add("hidden");
+        el.gameOverModal.classList.add("hidden");
+        el.victoryModal.classList.add("hidden");
+      }
+
+      /** Copia al portapapeles con fallback compatible con iOS Safari */
+      function copyCurrentVictoryCode() {
+        const isMain = state.victoryTab === "main";
+        const text = isMain ? FULL_MAIN_JAVA : FULL_PILA_JAVA;
+        const doneLabel = isMain ? "✅ ¡Main.java copiado!" : "✅ ¡Pila_1_1.java copiado!";
+
+        const showCopied = () => {
+          playTone("ok");
+          el.btnCopyCode.textContent = doneLabel;
+          setTimeout(() => renderVictoryCodeTab(), 1800);
+        };
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(showCopied).catch(() => fallbackCopy(text, showCopied));
+        } else {
+          fallbackCopy(text, showCopied);
+        }
+      }
+
+      function fallbackCopy(text, onDone) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        try {
+          document.execCommand("copy");
+          onDone();
+        } catch (e) {
+          el.btnCopyCode.textContent = "Selecciona y copia el código arriba";
+        }
+        document.body.removeChild(ta);
+      }
+
+      /* =======================================================================
+         12. EVENTOS DE NAVEGACIÓN Y CAMBIO DE MODO EN CALIENTE
+         ======================================================================= */
+      el.modeCardPuzzle.addEventListener("click", () => {
+        state.mode = "puzzle";
+        playTone("tap");
+        renderStartScreen();
+      });
+
+      el.modeCardHard.addEventListener("click", () => {
+        state.mode = "hard";
+        playTone("tap");
+        renderStartScreen();
+      });
+
+      el.phasePicker.addEventListener("click", (ev) => {
+        const btn = ev.target.closest("[data-phase]");
+        if (!btn) return;
+        state.startPhase = parseInt(btn.dataset.phase, 10);
+        playTone("tap");
+        renderStartScreen();
+      });
+
+      el.btnStartGame.addEventListener("click", () => {
+        playTone("ok");
+        startGame(state.startPhase);
+      });
+
+      el.btnViewReference.addEventListener("click", () => {
+        playTone("tap");
+        openVictoryModal(true);
+      });
+
+      el.btnHome.addEventListener("click", () => {
+        playTone("tap");
+        hideAllModals();
+        el.gameScreen.classList.add("hidden");
+        el.startScreen.classList.remove("hidden");
+        renderStartScreen();
+      });
+
+      // Cambio instantáneo entre Modo Puzle y Modo Difícil durante cualquier reto
+      el.btnToggleMode.addEventListener("click", () => {
+        state.mode = state.mode === "puzzle" ? "hard" : "puzzle";
+        state.errorSlots = new Set();
+        state.hardTokenMarks = {};
+        hideFeedback();
+        playTone("tap");
+        renderAllGameUI();
+      });
+
+      el.btnSound.addEventListener("click", () => {
+        state.soundOn = !state.soundOn;
+        safeSetStorage("pila_sound_on", state.soundOn ? "1" : "0");
+        if (state.soundOn) playTone("tap");
+        renderHUD();
+      });
+
+      el.btnHint.addEventListener("click", useHint);
+      el.btnCompile.addEventListener("click", compileAndValidate);
+
+      el.btnReplaySim.addEventListener("click", () => {
+        playTone("tap");
+        playSimulation(getCurrentChallenge().sim);
+      });
+
+      el.btnNextChallenge.addEventListener("click", () => {
+        playTone("tap");
+        el.successModal.classList.add("hidden");
+        clearSimTimers();
+        if (state.currentIdx + 1 < state.queue.length) {
+          loadChallenge(state.currentIdx + 1);
+        } else {
+          openVictoryModal(false);
+        }
+      });
+
+      el.btnRetryPhase.addEventListener("click", () => {
+        playTone("tap");
+        const currentPhase = getCurrentChallenge() ? getCurrentChallenge().phase : state.startPhase;
+        startGame(currentPhase);
+      });
+
+      el.btnGoHome.addEventListener("click", () => {
+        playTone("tap");
+        hideAllModals();
+        el.gameScreen.classList.add("hidden");
+        el.startScreen.classList.remove("hidden");
+        renderStartScreen();
+      });
+
+      el.victoryTabMain.addEventListener("click", () => {
+        state.victoryTab = "main";
+        playTone("tap");
+        renderVictoryCodeTab();
+      });
+
+      el.victoryTabPila.addEventListener("click", () => {
+        state.victoryTab = "pila";
+        playTone("tap");
+        renderVictoryCodeTab();
+      });
+
+      el.btnCopyCode.addEventListener("click", copyCurrentVictoryCode);
+
+      el.btnCloseVictory.addEventListener("click", () => {
+        playTone("tap");
+        hideAllModals();
+        if (!state.viewingReferenceOnly) {
+          el.gameScreen.classList.add("hidden");
+          el.startScreen.classList.remove("hidden");
+          renderStartScreen();
+        }
+      });
+
+      /* =======================================================================
+         13. ARRANQUE INICIAL
+         ======================================================================= */
+      applyFontLevel(state.fontLevel);
+      renderStartScreen();
+    })();
+  </script>
+</body>
+</html>
+```
